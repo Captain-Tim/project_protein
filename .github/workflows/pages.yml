@@ -30,7 +30,9 @@ jobs:
       - name: 資料驗證 + 產生 _site
         run: node scripts/build.js
       - name: 指標邏輯測試
-        run: node scripts/test_monkey_metrics.js
+        run: |
+          node scripts/test_monkey_metrics.js
+          node scripts/test_captain_metrics.js
       - name: 自動更新機制測試
         run: node scripts/test_freshness.js
       - name: _site 完整性

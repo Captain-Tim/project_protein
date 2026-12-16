@@ -81,7 +81,7 @@ description: 將 Strong、Apple Watch、跑步機或健身車截圖，以及使�
 - 名稱疑似相同但拼法不同時，不得自行判定。先列出輸入名稱與可能對應的既有名稱，詢問使用者要沿用既有動作，還是建立新動作
 - 查不到同一人的既有同名動作時，立即停在確認階段。不得因為判定為新動作，就直接修改 dashboard、加入小卡、更新 `EXERCISE_PART`、spec 或測試
 - 使用者明確確認要建立新動作後，才詢問 `type` 與 `unit`。Captain 還要詢問頁籤分類：`Leg`、`Shoulder`、`Chest` 或 `Back`
-- 新動作的名稱、`type`、`unit` 與 Captain 頁籤分類全部確認完成後，才能將紀錄寫入。需要更新頁面分類時，僅修改 `src/dashboard-captain.html` 的 `EXERCISE_PART`
+- 新動作的名稱、`type`、`unit` 與 Captain 頁籤分類全部確認完成後，才能將紀錄寫入。需要更新頁面分類時，僅修改 `src/captain/metrics.js` 的 `EXERCISE_PART`
 - 同一次同時包含重訓與有氧時，先詢問這筆紀錄要使用哪一個 `type`
 
 ## 有氧

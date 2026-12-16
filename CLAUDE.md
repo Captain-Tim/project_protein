@@ -8,6 +8,7 @@ Captain 與 Monkey 各有一個自含、零外部依賴的 HTML dashboard。資�
 
 - `src/shared/`：兩人共用的 CSS 與 JS（日期工具、畫面元件、自動更新）
 - `src/monkey/`：Monkey 的主題與指標規則，dashboard 與 wallet 共用
+- `src/captain/`：Captain 的指標規則（PR、部位週任務、課表循環、動作分類 `EXERCISE_PART`）
 - 頁面以 `<link rel="stylesheet">` 與 `<script src>` 引用這些檔案，build 內嵌成單一 HTML
 - 改兩頁都有的元件時改 `src/shared/`，不要在頁面裡另寫一份
 

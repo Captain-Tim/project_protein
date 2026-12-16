@@ -89,7 +89,7 @@ Captain 的 PR、趨勢圖與 LAST WORKOUT 必須維持同一個動作脈絡。c
 - 點擊 cardio 與 strength 卡片都會開啟正確日期的詳情
 - 手機版無水平溢出
 
-Captain 的相關計算目前未匯出為獨立 metrics 測試，因此畫面驗證不可省略。
+Captain 的 PR 與 day-run 計算由 `scripts/test_captain_metrics.js` 覆蓋，但差值呈現與版面只能靠畫面驗證，不可省略。
 
 ## 不做
 

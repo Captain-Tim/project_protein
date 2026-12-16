@@ -8,9 +8,10 @@
 
 ```bash
 node scripts/test_monkey_metrics.js
+node scripts/test_captain_metrics.js
 ```
 
-在 Node 載入 `src/shared/util.js` 與 `src/monkey/metrics.js` 並斷言。
+在 Node 載入 `src/shared/util.js` 與兩人各自的 `metrics.js` 並斷言。
 streak、配速加權、day-run 合併這些容易寫錯的地方都靠它。
 
 ## JS 語法快檢（不需瀏覽器）

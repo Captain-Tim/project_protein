@@ -78,5 +78,6 @@ A／B 依日曆持續交替，不因漏練或補記而停住。
 
 - 課表資料：`data/Captain/program/current.json`
 - 驗證與注入：`scripts/build.js`
-- 循環與渲染：`dashboard-captain.html`
+- 循環算法：`src/captain/metrics.js` 的 `cycleFor` 與 `programFor`，由 `scripts/test_captain_metrics.js` 覆蓋
+- 渲染：`src/dashboard-captain.html`
 - 手機驗證：[verification.md](../verification.md)
