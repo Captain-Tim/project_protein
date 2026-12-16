@@ -1,31 +1,20 @@
-# =====================================================================
-#  機密 — 嚴禁進 git
-#  glob 安全網:任何含 token / secret / 金鑰副檔名的檔都擋掉,
-#  日後新增 token 檔也不會漏接(見 CLAUDE.md §3)
-# =====================================================================
+# 機密:含 token / secret / 金鑰副檔名的檔一律不進 git
 *token*.txt
 *secret*
 *.key
 *.pem
-notion_token.txt
 
-# Claude Code 本機設定(機器專屬,不進版控)
+# Claude Code 本機設定
 .claude/settings.local.json
 
-# Node(若日後 npm install)
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# 驗證用暫存頁(CLAUDE.md §8 的 headless 探針)、版面選擇頁等一次性的頁面
+# 驗證用暫存頁
 _*.html
 *.tmp
 
-# make_site.js 的產物,每次都能重生,不進版控
+# make_site.js 的產物
 _site/
 
-# superpowers brainstorm 工具的暫存檔(視覺化伺服器狀態,非專案內容)
+# superpowers brainstorm 工具的暫存檔
 .superpowers/
 
 # OS / 編輯器雜物

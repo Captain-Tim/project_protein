@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- 單獨加到主畫面時也有圖示可用(與 Monkey 共用一張)。 -->
+<!-- 與 Monkey 共用主畫面圖示 -->
 <link rel="apple-touch-icon" href="icons/monkey-180.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -11,14 +11,13 @@
 <meta name="theme-color" content="#070708" />
 <title>Fried Chicken Wallet — Monkey</title>
 <style>
-  /* 主題 token 由 build 從 dashboard-monkey.html 複製過來,請勿手改 START/END 之間 */
+  /* 主題由 build 從 dashboard-monkey.html 複製,不要手改 */
   /*THEME_START*/:root {
     --bg: #070708; --card: #111214; --border: #212328;
     --ink: #e9ecef; --muted: #7f858e;
     --accent: #c9f24d; --accent-dim: #7fae35;
     --person: #ff3b3b;
     --streak: #ffb648; --streak-bg: #1a1408; --streak-border: #4a3a12;
-    --star: #ffc93c; --star-off: #4a4d55;               /* 睡眠品質星等:實星黃、空星壓暗 */
     --pos: #34d399; --neg: #f87171;                     /* 漲跌:▲ 進步=綠、▼ 退步=紅 */
     --hm0: #17191c; --hm1: #2f4419; --hm2: #5f8a26; --hm3: #c9f24d;
   }/*THEME_END*/
@@ -51,10 +50,10 @@
   .tab.on { color: var(--accent); border-color: var(--accent);
     box-shadow: 0 0 12px rgba(201, 242, 77, .25); }
 
-  /* 炸雞券:一張一列,🍗 票根與內容之間一條虛線(票券的撕線) */
+  /* 炸雞券:一張一列,票根與內容之間是虛線撕線 */
   .cpnList { display: grid; gap: 8px; margin-top: 12px;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  /* 已使用的券會藏掉 .body 的一部分(見下),列高不要跟著縮,兩種券一樣高 */
+  /* 已使用與可用的券列高一致 */
   .cpn { position: relative; display: flex; align-items: center; gap: 6px; padding-right: 10px;
     min-height: 44px; border-radius: 26px; background: var(--card);
     border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); }
@@ -65,12 +64,8 @@
     display: flex; align-items: center; gap: 8px; }
   /* 日期不能被 note 擠到換行,要縮的是 note */
   .cpn .body .lbl, .cpn .body .num { white-space: nowrap; flex: 0 0 auto; }
-  /* 已使用:整列灰掉,右邊蓋一枚紅框戳記,EARNED 字樣與 note 收進小卡(見 #cpnModal)。
-     手機一列 361px 放不下票根 + EARNED + 日期 + 徽章 + 戳記 + note,而徽章與戳記都
-     不能縮。扣掉不能縮的還剩 160px:日期(71px)留在列上,標籤與 note 進小卡。
-     用 CSS 藏而不是在 row() 裡不畫:券有兩條路變成 used(重新渲染、spend() 就地改),
-     一條規則兩條路都涵蓋,寫進 JS 就要改兩個地方。
-     .body 自己要留著:它有 flex-grow,是它把徽章與戳記推到最右邊的。 */
+  /* 已使用:整列灰掉並蓋 USED 戳記;EARNED 與 note 改在 #cpnModal 顯示,手機寬度才放得下。
+     用 CSS 隱藏,重新渲染與 spend() 兩條路徑都適用。.body 保留,它的 flex-grow 把徽章推到最右 */
   .cpn.used { filter: grayscale(.7); cursor: pointer; }
   .cpn.used .body { opacity: .55; }
   .cpn.used .body > .lbl, .cpn.used .body > .note { display: none; }
@@ -79,20 +74,17 @@
     padding: 3px 8px; border: 2px solid #ff5a5a; border-radius: 4px; color: #ff5a5a; }
   .cpn .note { font-size: 11px; color: var(--muted); white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; }
-  /* 特別券:人工核發的,用金色跟達標券(綠)分開,並掛一枚 SPECIAL 讓來源一眼看得出來 */
+  /* 特別券用金色與 SPECIAL 徽章,與達標券(綠)區分 */
   .cpn.special { border-color: color-mix(in srgb, var(--streak) 55%, var(--border)); }
   .cpn.special .stub { border-right-color: color-mix(in srgb, var(--streak) 60%, transparent); }
-  /* 徽章是 .cpn 的直接子元素(不在 .body 裡),.body 撐開後它自然貼在最右邊、USED 戳記之前 */
+  /* 徽章在 .body 外,貼在最右、USED 戳記之前 */
   .cpn.used .badge { opacity: .55; }
   .cpn .badge { flex: 0 0 auto; font-family: Consolas, ui-monospace, monospace;
     font-size: 9px; font-weight: 800; letter-spacing: .8px; white-space: nowrap;
     padding: 2px 7px; border-radius: 999px; color: var(--streak);
     border: 1px solid color-mix(in srgb, var(--streak) 55%, transparent); background: var(--streak-bg); }
 
-  /* 今天剛拿到的券:外圍光暈一亮一暗,券本身完全不動。
-     顏色跟著券自己走——達標券綠、特別券金,不要硬寫死一種。
-     CSS 沒有「每次重複之間留白」這種屬性,所以停頓做進 keyframes 的百分比:
-     上升 1200ms(→41.38%)、下降 900ms(→72.41%),剩下的 800ms 全暗。 */
+  /* 今天取得的券:光暈一亮一暗,顏色跟著券種。停頓寫在 keyframes 百分比裡 */
   .cpn { --glow: 201, 242, 77; }
   .cpn.special { --glow: 255, 182, 72; }
   @keyframes couponGlow {
@@ -103,8 +95,7 @@
   }
   .cpn.fresh { animation: couponGlow 2900ms linear infinite; }
 
-  /* 使用一張券:USED 戳記從大縮小砸下,券跟著震一下。
-     這只是演出——ledger 沒動,重新整理就回到可用。真正生效要跑 use-coupon。 */
+  /* 使用動畫:USED 戳記砸下。只是預覽,ledger 不變 */
   .cpn.tapable { cursor: pointer; }
   @keyframes couponSlam {
     0%   { opacity: 0; transform: scale(4.32) rotate(-26deg); }
@@ -130,8 +121,7 @@
   .ask .yes { color: #0a0b0c; background: var(--accent); border: 1px solid var(--accent); }
   .ask .no { color: var(--muted); border: 1px solid var(--border); }
 
-  /* 已使用的券的詳情小卡:點券跳出,後方頁面模糊。
-     開關行為與 dashboard 的 #dayModal 一致——點背景或 × 關閉,沒有 Esc。 */
+  /* 已使用券的詳情彈窗:點背景或 × 關閉 */
   #cpnModal { position: fixed; inset: 0; z-index: 110; display: none;
     align-items: center; justify-content: center; padding: 20px;
     background: rgba(4, 4, 5, .72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
@@ -165,9 +155,7 @@
   #dataErrors:empty { display: none; }
 
   @media (max-width: 640px) {
-    /* minmax(0,1fr) 不是 1fr:1fr 展開是 minmax(auto,1fr),那個 auto 下限等於內容的
-       min-content 寬。券裡的日期、徽章、戳記都 nowrap,軌道會被撐爆、頁面跟著左右捲。
-       桌機那行的下限是寫死的 300px 所以沒事,手機這行沒有下限才會中。 */
+    /* 用 minmax(0,1fr):nowrap 的內容會把 1fr 撐爆成橫向捲動 */
     .cpnList { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
@@ -190,14 +178,13 @@
 <div id="cpnModal"></div>
 
 <script>
-/* 資料由 build 腳本注入此標記區塊,請勿手改 START/END 之間 */
+/* 以下標記區塊由 scripts/build_dashboard.js 產生,不要手改 */
 /*WORKOUT_DATA_START*/window.WORKOUT_DATA={"sessions":[{"date":"2026-07-07","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30,"distance_km":3.1}],"note":null},{"date":"2026-07-12","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30,"distance_km":3,"avg_hr_bpm":140}],"note":null},{"date":"2026-07-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":45,"distance_km":4.65}],"note":null},{"date":"2026-07-28","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":47.6,"distance_km":3.95}],"note":null},{"date":"2026-07-31","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":31.3,"distance_km":3,"incline_level":1,"calories_kcal":196}],"note":null},{"date":"2026-08-01","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":51.8,"distance_km":5.15,"incline_level":3,"avg_hr_bpm":140,"calories_kcal":330}],"note":null},{"date":"2026-08-12","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":51.3,"distance_km":5.04,"incline_level":2,"avg_hr_bpm":145,"calories_kcal":292}],"note":null},{"date":"2026-08-14","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.6,"distance_km":5.04,"incline_level":2,"avg_hr_bpm":145,"calories_kcal":301}],"note":null},{"date":"2026-08-16","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":51.8,"distance_km":5.26,"incline_level":2,"avg_hr_bpm":145,"calories_kcal":299}],"note":null},{"date":"2026-08-22","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.4,"distance_km":4.73,"incline_level":2,"avg_hr_bpm":140,"calories_kcal":277}],"note":null},{"date":"2026-08-29","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.8,"distance_km":5.18,"incline_level":1,"avg_hr_bpm":140,"calories_kcal":267}],"note":null},{"date":"2026-08-30","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.1,"distance_km":4.97,"incline_level":1,"avg_hr_bpm":140,"calories_kcal":257}],"note":null},{"date":"2026-09-05","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":40.3,"distance_km":3.76,"incline_level":4,"avg_hr_bpm":143,"calories_kcal":266}],"note":null},{"date":"2026-09-16","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":31.8,"distance_km":3.29,"incline_level":4,"avg_hr_bpm":150,"calories_kcal":228}],"note":null},{"date":"2026-09-19","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":34.6,"distance_km":3.46,"incline_level":4,"avg_hr_bpm":145,"calories_kcal":196}],"note":null},{"date":"2026-10-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":46.1,"distance_km":4.04,"incline_level":5,"avg_hr_bpm":150,"calories_kcal":315}],"note":null},{"date":"2026-11-21","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30.4,"distance_km":2.16,"incline_level":8,"avg_hr_bpm":162,"max_hr_bpm":175,"calories_kcal":199}],"note":null}]};/*WORKOUT_DATA_END*/
 /*REWARDS_DATA_START*/window.REWARDS_DATA={"redemptions":[{"id":"special:2026-08-01-launch","used_on":"2026-08-07","note":"大四喜炸雞"},{"id":"quest:2026-08-10","used_on":"2026-08-20","note":"寶島八號雞排"}],"grants":[{"id":"special:2026-08-01-launch","granted_on":"2026-08-01","reason":"炸雞系統上線 & 本週完成 3 次訓練"}]};/*REWARDS_DATA_END*/
-/*BUILD_ID_START*/window.BUILD_ID="ad7163c1ccc6";/*BUILD_ID_END*/
+/*BUILD_ID_START*/window.BUILD_ID="c27793a8885a";/*BUILD_ID_END*/
 </script>
 
-<!-- 指標邏輯由 build 從 dashboard-monkey.html 的 metrics 區塊複製進來(規則只有一份來源,
-     這裡不自己寫一份達標判定)。註解裡不要寫出完整的 script 標籤——會害掃描用的正則抓錯位置。 -->
+<!-- metrics 由 build 從 dashboard-monkey.html 複製。註解裡不要寫完整的 script 標籤,會干擾 build 的比對 -->
 <script id="metricsSlot">/*METRICS_START*/
 "use strict";
 (function (w) {
@@ -206,7 +193,7 @@
   const REWARD_START_WEEK = "2026-07-27";
 
   // 一天算一次 run:同日多筆 cardio 合併(距離相加、時間相加)。
-  // 資料必須完整(date / duration_min / distance_km),殘缺的丟進 invalid,不靜默略過。
+  // 殘缺資料進 invalid,不靜默略過
   function buildDayRuns(sessions) {
     const byDate = new Map();
     const invalid = [];
@@ -312,15 +299,8 @@
     return n;
   }
 
-  // 一週達標 = 一張炸雞券(kind "quest"),每週上限一張,完全由訓練資料推導、不存。
-  //
-  // 另有一種券:手動核發的特別券(kind "special",grants ledger)。它是人做的決定、
-  // 本來就推導不出來,所以必須存——這不是「存推導值」,而是把唯一的事實來源落地。
-  //
-  // 兩種券共用主鍵 `id`:達標券 "quest:<week_start>",特別券用 grant 自己的 id。
-  // 特別券不綁週,所以同一週既可以有達標券、也可以有特別券,不會互相蓋掉。
-  //
-  // 對不上的使用紀錄/發券紀錄一律進 problems 讓 build 擋下來——已經吃掉的炸雞不能無聲消失。
+  // 達標券由訓練資料推導、不存;特別券來自 grants。兩者以 id 區分,
+  // 對不上的使用或發券紀錄進 problems,由 build 擋下。規則見 monkey-fried-chicken-award.md。
   function coupons(dayRuns, redemptions, grants) {
     const byWeek = new Map();
     dayRuns.forEach((r) => {
@@ -330,7 +310,7 @@
       byWeek.set(k, arr);
     });
 
-    // 取得日 = 兩項條件同時滿足的那一天,所以要依日期逐次累加,不能只看整週總和。
+    // 取得日是兩項條件首次同時成立的日期,所以逐日累加
     const earned = new Map();
     byWeek.forEach((rs, ws) => {
       if (ws < REWARD_START_WEEK) return;
@@ -365,12 +345,11 @@
       const on = g && g.granted_on;
       const why = g && g.reason;
       if (!id || !on || !why) {
-        problems.push({ id: id || "(no id)", week_start: null, reason: "grant missing id, granted_on or reason" });
+        problems.push({ id: id || "(no id)", reason: "grant missing id, granted_on or reason" });
       } else if (id.indexOf("quest:") === 0) {
-        // 讓特別券冒充達標券會讓兩者永遠分不開,也可能蓋掉真的達標券
-        problems.push({ id: id, week_start: null, reason: "grant id must not start with \"quest:\"" });
+        problems.push({ id: id, reason: "grant id must not start with \"quest:\"" });
       } else if (issued.has(id)) {
-        problems.push({ id: id, week_start: null, reason: "duplicate grant id" });
+        problems.push({ id: id, reason: "duplicate grant id" });
       } else {
         issued.set(id, {
           id: id,
@@ -385,24 +364,22 @@
 
     const used = new Map();
     (redemptions || []).forEach((x) => {
-      // 舊格式只有 week_start;ledger 目前是空的,但留著對應以免舊紀錄被無聲丟掉
-      const id = (x && x.id) || (x && x.week_start ? "quest:" + x.week_start : null);
-      const ws = (x && x.week_start) || null;
+      const id = x && x.id;
       const on = x && x.used_on;
       if (!id || !on) {
-        problems.push({ id: id || "(no id)", week_start: ws, reason: "missing id or used_on" });
+        problems.push({ id: id || "(no id)", reason: "missing id or used_on" });
       } else if (!issued.has(id)) {
-        problems.push({ id: id, week_start: ws, reason: "no such coupon" });
+        problems.push({ id: id, reason: "no such coupon" });
       } else if (used.has(id)) {
-        problems.push({ id: id, week_start: ws, reason: "coupon used twice" });
+        problems.push({ id: id, reason: "coupon used twice" });
       } else if (on < issued.get(id).earned_on) {
-        problems.push({ id: id, week_start: ws, reason: "used on " + on + " but earned on " + issued.get(id).earned_on });
+        problems.push({ id: id, reason: "used on " + on + " but earned on " + issued.get(id).earned_on });
       } else {
         used.set(id, x);
       }
     });
 
-    // 新的在前,票券夾直接照這個順序畫。同一天取得的用 id 決定順序,避免順序隨機。
+    // 新的在前;同日取得依 id 排序
     const list = [...issued.values()]
       .sort((a, b) => (a.earned_on === b.earned_on ? b.id.localeCompare(a.id) : b.earned_on.localeCompare(a.earned_on)))
       .map((c) => {
@@ -428,7 +405,7 @@
     };
   }
 
-  // 短跑很容易刷出漂亮配速,設距離門檻擋掉,否則 PR 榜會被一次 1 km 衝刺永久霸榜。
+  // 距離門檻:避免短距離衝刺霸占最快配速
   const MIN_PR_KM = 2;
   const paceOf = (r) => r.min / r.km;
 
@@ -440,7 +417,7 @@
       };
     }
     const lastDate = dayRuns[dayRuns.length - 1].date;
-    // dayRuns 已依日期升冪;用嚴格大於/小於比較,平手時保留較早的那筆,不會誤觸發 NEW
+    // 嚴格比較:平手保留較早的紀錄
     let fp = null, lr = null, lt = null;
     dayRuns.forEach((r) => {
       if (r.km >= MIN_PR_KM && (!fp || paceOf(r) < fp.pace)) fp = { pace: paceOf(r), date: r.date, km: r.km };
@@ -459,9 +436,7 @@
     };
   }
 
-  // 最近一個「訓練日」的彙總。buildDayRuns 只掃 cardio,純重訓日不在它的輸出裡,
-  // 所以這裡自己掃 sessions——不然只做重訓的那天會被跳過,卡片報的是更早的日子。
-  // 同一天多筆一律合併,與 streak / quest / PR 榜的「一天算一次」同一套語彙。
+  // 最近一個訓練日的彙總。直接掃 sessions,純重訓日才不會被跳過
   function lastWorkout(sessions) {
     const dates = [...new Set((sessions || []).map((s) => s && s.date).filter(Boolean))].sort();
     if (!dates.length) return null;
@@ -469,8 +444,7 @@
     const day = (sessions || []).filter((s) => s && s.date === date);
     const cardio = day.reduce((a, s) => a.concat(s.cardio || []), []);
     const strength = day.reduce((a, s) => a.concat(s.strength || []), []);
-    // 只有一筆 cardio 時才有單一的心率/坡度/阻力/卡路里可講。兩筆以上心率不能相加、
-    // 坡度與阻力不能平均,硬湊出來的數字沒有意義,寧可整欄不顯示。
+    // 心率、坡度、阻力、卡路里只在當天恰好一筆 cardio 時顯示
     const only = cardio.length === 1 ? cardio[0] : {};
     return {
       date: date,
@@ -478,7 +452,7 @@
       names: [...new Set(cardio.length ? cardio.map((c) => c.exercise) : day.map((s) => s.type))],
       km: Math.round(cardio.reduce((a, c) => a + (c.distance_km || 0), 0) * 100) / 100,
       min: Math.round(cardio.reduce((a, c) => a + (c.duration_min || 0), 0) * 10) / 10,
-      // 坡度 0 是有效的實測值,所以看欄位在不在,不要看值真不真
+      // 0 是有效值,用 != null 判斷
       hr: only.avg_hr_bpm,
       maxhr: only.max_hr_bpm,
       incline: only.incline_level,
@@ -490,8 +464,7 @@
     };
   }
 
-  // beforeDate 之前最近一個「有 cardio」的訓練日,給 ▲▼ 當比較基準。
-  // 純重訓日跳過:那些日子沒有距離與配速可比。
+  // beforeDate 之前最近一個有 cardio 的日子,作為 ▲▼ 的比較基準
   function prevCardioDay(sessions, beforeDate) {
     const byDate = new Map();
     (sessions || []).forEach((s) => {
@@ -524,9 +497,8 @@
 
   const heatmapLevel = (km) => (km <= 0 ? 0 : km <= 3 ? 1 : km <= 6 ? 2 : 3);
 
-  // 熱力圖的唯一產生器:把 [fromDate..toDate] 切成一欄一週(週一~週日)。
-  // 區間外(首尾那兩欄的邊角)與今天之後的格子都是 null,畫成透明格。
-  // RECENT 與各年份 tab 共用它——規則只有一份,不會偷偷分岔。
+  // 熱力圖:把 [fromDate..toDate] 切成一欄一週(週一到週日)
+  // 區間外與未來的格子是 null
   function heatmapRange(dayRuns, fromDate, toDate, todayStr) {
     const byDate = new Map(dayRuns.map((r) => [r.date, r]));
     const lastWeek = weekStart(toDate);
@@ -547,19 +519,17 @@
     return { weeks: weeks, totalRuns: totalRuns, firstDate: fromDate };
   }
 
-  // RECENT:過去 365 天(含今天)。365 = 52 週 + 1 天 -> 53 欄,首欄不完整。
+  // RECENT:含今天的最近 365 天
   const HEATMAP_DAYS = 365;
   function heatmap(dayRuns, todayStr) {
     return heatmapRange(dayRuns, addDays(todayStr, -(HEATMAP_DAYS - 1)), todayStr, todayStr);
   }
 
-  // 日曆年:1/1 ~ 12/31。當年還沒過完的話,今天之後的格子是空的。
   function heatmapYear(dayRuns, year, todayStr) {
     return heatmapRange(dayRuns, year + "-01-01", year + "-12-31", todayStr);
   }
 
-  // tab 用的年份清單:最早有資料的年份 ~ 今年,連續列出(中間空白年份也列,否則 tab 會跳號)。
-  // 今年之後的年份不列——未來日期的資料不該生出未來的 tab。
+  // 年份 tab:最早資料年份到今年,連續列出
   function heatmapYears(dayRuns, todayStr) {
     const thisYear = Number(todayStr.slice(0, 4));
     const first = dayRuns.reduce(
@@ -567,124 +537,6 @@
     const out = [];
     for (let y = thisYear; y >= first; y--) out.push(y);
     return out;
-  }
-
-  // ---- 睡眠與用藥 -----------------------------------------------------------
-  // 一晚一檔的事實紀錄:那晚吃沒吃、躺床區間、主觀品質。
-  // 減藥計畫「不存」(它隨睡眠狀況變動,存了就會腐化),所以這裡沒有任何
-  // 「今晚該不該吃」的判定——集章卡只講發生過的事,不講計畫。
-  const STAMP_NIGHTS = 14;
-
-  // 早上起來的狀態,三階,由差到好。彈窗直接把值轉大寫顯示。
-  const MORNING_STATES = ["groggy", "normal", "clear"];
-
-  const isDateStr = (s) =>
-    typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && toStr(toDate(s)) === s;
-
-  // "HH:MM" -> 當日分鐘數。格式不合回 null,由呼叫端決定怎麼處理。
-  function parseClock(s) {
-    const m = typeof s === "string" && s.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  }
-
-  // 躺床時數。wake <= bed 視為跨過午夜。
-  // 這是睡眠長度的近似而已:入睡花了多久沒有記錄,所以它一定略高於真正睡著的
-  // 時數——頁面上不要叫它「睡眠時數」。
-  function timeInBed(night) {
-    const bed = parseClock(night && night.bedtime);
-    const wake = parseClock(night && night.wake_time);
-    if (bed == null || wake == null) return null;
-    return ((wake <= bed ? wake + 1440 : wake) - bed) / 60;
-  }
-
-  function formatHours(h) {
-    if (typeof h !== "number" || !isFinite(h) || h < 0) return "—";
-    const total = Math.round(h * 60);
-    return Math.floor(total / 60) + "h" + String(total % 60).padStart(2, "0");
-  }
-
-  const nightsByDate = (nights) => {
-    const m = new Map();
-    (nights || []).forEach((n) => { if (n && isDateStr(n.date)) m.set(n.date, n); });
-    return m;
-  };
-
-  const nightOn = (nights, dateStr) => nightsByDate(nights).get(dateStr) || null;
-
-  // 集章卡:從「開始記錄那晚」畫到昨晚,最多 count 格。
-  //
-  // 今晚不佔格子。那筆要明天早上醒來才填得完(躺床時數、品質、昏沉都得睡完才
-  // 知道),擺一格在那裡永遠是空的,「沒記錄」這個訊號就沒意義了。
-  //
-  // 開始記錄之前的日子也不畫。那時候還沒有這套東西,畫出來會長得跟漏記一模一樣
-  // ——而範圍內的空格是真的漏記、是要被看見的訊號,不能被這種假空格稀釋。
-  function sleepStamps(nights, todayStr, count) {
-    const n = count || STAMP_NIGHTS;
-    const byDate = nightsByDate(nights);
-    if (!byDate.size) return [];
-    const earliest = [...byDate.keys()].sort()[0];
-    const yesterday = addDays(todayStr, -1);
-    let cursor = addDays(todayStr, -n);
-    if (cursor < earliest) cursor = earliest;
-    const out = [];
-    while (cursor <= yesterday) {
-      const rec = byDate.get(cursor) || null;
-      out.push({
-        date: cursor,
-        state: !rec ? "none" : rec.medication && rec.medication.taken ? "taken" : "skipped",
-        night: rec,
-      });
-      cursor = addDays(cursor, 1);
-    }
-    return out;
-  }
-
-  // 卡片底部那一行。沒記錄回 null,頁面顯示「還沒記」。
-  const lastNight = (nights, todayStr) => nightOn(nights, addDays(todayStr, -1));
-
-  // 睡眠紀錄的驗證。壞資料不能入庫:必填缺一不可,格式不對就報錯。
-  // 回傳 problems 陣列(空 = 沒問題),由 build 決定要不要 exit 1。
-  //
-  // 「有沒有漏記」刻意不在這裡檢查。漏記是要被看見的事實,不是要被擋下的錯誤
-  // ——漏兩晚就讓 build 掛掉,只會逼人去編假資料填洞。缺的那晚在集章卡上就是
-  // 一個空格,自己會說話。
-  function validateNights(entries, todayStr) {
-    const problems = [];
-    const seen = new Set();
-    const isInt = (v) => typeof v === "number" && isFinite(v) && Math.floor(v) === v;
-    (entries || []).forEach((e) => {
-      const file = (e && e.file) || "(unknown file)";
-      const n = e && e.data;
-      const add = (reason) => problems.push({ file: file, reason: reason });
-      if (!n || typeof n !== "object" || Array.isArray(n)) { add("內容不是一個物件"); return; }
-
-      const named = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(String(file).replace(/^.*[\\/]/, ""));
-      if (!named || !isDateStr(named[1])) add("檔名不是合法的 YYYY-MM-DD.json");
-
-      if (!isDateStr(n.date)) {
-        add("date 缺漏或不是合法的 YYYY-MM-DD");
-      } else {
-        if (named && named[1] !== n.date) add("檔名日期與 date(" + n.date + ")不一致");
-        if (todayStr && n.date > todayStr) add("date(" + n.date + ")晚於今天");
-        if (seen.has(n.date)) add("date(" + n.date + ")重複");
-        seen.add(n.date);
-      }
-
-      // 那一晚吃了沒是必答題。省略等於允許「我不確定」混進資料裡。
-      const med = n.medication;
-      if (!med || typeof med !== "object" || typeof med.taken !== "boolean") {
-        add("medication.taken 缺漏或不是 true/false");
-      }
-      if (parseClock(n.bedtime) == null) add("bedtime 缺漏或不是 HH:MM");
-      if (parseClock(n.wake_time) == null) add("wake_time 缺漏或不是 HH:MM");
-      if (!isInt(n.quality) || n.quality < 1 || n.quality > 5) add("quality 必須是 1–5 的整數");
-      if (MORNING_STATES.indexOf(n.morning) < 0) add("morning 缺漏或不是 " + MORNING_STATES.join("/"));
-      if (n.night_wakes != null && (!isInt(n.night_wakes) || n.night_wakes < 0)) {
-        add("night_wakes 必須是 ≥ 0 的整數");
-      }
-      if (n.note != null && typeof n.note !== "string") add("note 必須是字串或 null");
-    });
-    return problems;
   }
 
   w.MonkeyMetrics = {
@@ -710,15 +562,6 @@
     personalRecords: personalRecords,
     lastWorkout: lastWorkout,
     prevCardioDay: prevCardioDay,
-    STAMP_NIGHTS: STAMP_NIGHTS,
-    MORNING_STATES: MORNING_STATES,
-    parseClock: parseClock,
-    timeInBed: timeInBed,
-    formatHours: formatHours,
-    nightOn: nightOn,
-    sleepStamps: sleepStamps,
-    lastNight: lastNight,
-    validateNights: validateNights,
   };
 })(typeof window !== "undefined" ? window : this);
 /*METRICS_END*/</script>
@@ -741,18 +584,16 @@
   const available = wallet.coupons.filter((c) => c.status === "available");
   const used = wallet.coupons.filter((c) => c.status === "used");
 
-  // 真實今天(本地時區)。今天拿到的券會發光,隔天就安靜。
+  // 本地時區的今天
   const now = new Date();
   const TODAY = now.getFullYear() + "-" +
     String(now.getMonth() + 1).padStart(2, "0") + "-" +
     String(now.getDate()).padStart(2, "0");
 
-  // 這次瀏覽中被「用掉」的券。純演出——ledger 沒動,重新整理就回到可用。
-  // 真正生效要由 Captain 跑 use-coupon,下次部署後才是真的。
+  // 這次瀏覽中「用掉」的券,只是預覽。正式兌換要更新 ledger 並重新部署
   const pending = new Set();
 
-  // 兩個清單都要把 pending 算進去,否則會出現「USED 1」但點進去是空的。
-  // 這樣頁面內自洽,看起來也跟之後真的寫進 ledger、重新部署完全一樣。
+  // 兩個清單都計入 pending,畫面才會一致
   const availList = () => available.filter((c) => !pending.has(c.id));
   const usedList = () => used.concat(available.filter((c) => pending.has(c.id)));
 
@@ -776,11 +617,11 @@
         v.label + " " + v.list().length + "</button>").join("");
   }
 
-  // note 是人寫的自由文字,直接塞進 HTML 會被標籤字元弄壞版面
+  // note 是自由文字,要跳脫
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 
-  // 核發理由只留在 grants.json 裡當稽核用,不畫在券上
+  // 核發理由不畫在券上
   const row = (c) => {
     const spent = pending.has(c.id);
     const isUsed = c.status === "used" || spent;
@@ -794,10 +635,9 @@
         '<span class="num" style="font-size:13px">' + c.earned_on + "</span>" +
         (c.note ? '<span class="note">' + esc(c.note) + "</span>" : "") +
       "</div>" +
-      // 徽章要放在 .body 外面:.body 有 overflow:hidden,長 note 會把徽章擠出去而被裁掉
+      // 徽章放在 .body 外,長 note 才不會把它擠出去
       (c.kind === "special" ? '<span class="badge">SPECIAL</span>' : "") +
-      // 可用的券不放戳記元素:opacity:0 仍然佔寬度,會把日期擠到被裁掉。
-      // 要用的時候再由 spend() 建立。
+      // 可用的券不放戳記元素(透明仍佔寬),由 spend() 建立
       (isUsed ? '<div class="stamp">USED ' + stamp + "</div>" : "") +
     "</div>";
   };
@@ -812,7 +652,7 @@
       : '<div id="empty">' + v.empty() + "</div>";
   }
 
-  // 點券 -> 就地確認 -> 蓋章。這一段全是演出,不寫任何資料。
+  // 點券 -> 確認 -> 蓋章。只是預覽,不寫資料
   function ask(node, onYes) {
     if (node.querySelector(".ask")) return;
     const box = document.createElement("div");
@@ -839,8 +679,7 @@
     node.classList.add("go");
     setTimeout(() => {
       node.classList.add("used");
-      // 戳記的最終狀態自己設,不靠 animation-fill-mode——使用者若關掉動態效果,
-      // 動畫整個不跑,戳記就永遠不會出現。
+      // 戳記最終狀態直接設定,關閉動態效果時才會出現
       stamp.style.opacity = 1;
       pending.add(node.dataset.id);
       renderTotals();
@@ -848,11 +687,11 @@
     }, 234);
   }
 
-  // 已使用的券的詳情小卡:列上只剩票根、徽章、戳記,取得日與 note 要點開才看得到。
+  // 已使用券的詳情彈窗:顯示取得日與 note
   const cpnModal = el("cpnModal");
 
   function cpnModalHTML(c) {
-    // 這次瀏覽中剛用掉的券:ledger 還沒有 used_on,顯示今天(與戳記上的日期一致)
+    // 剛預覽用掉的券沒有 used_on,顯示今天
     const usedOn = pending.has(c.id) ? TODAY : c.used_on;
     return '<div class="cc">' +
       '<button class="close" data-cc-close>×</button>' +
@@ -902,7 +741,7 @@
   renderTabs("available");
   render("available");
 
-  // 資料有問題不靜默略過(build 已經會擋,這是最後一道)
+  // 資料錯誤顯示在頁面上,不靜默略過
   const errs = [];
   if (dr.invalid.length) {
     errs.push("<b>DATA ERROR</b> — " + dr.invalid.length + " incomplete record(s): " +
@@ -915,21 +754,12 @@
   if (errs.length) el("dataErrors").innerHTML = errs.join("<br />");
 })();
 </script>
-<script id="freshness">
-// 頁面加到 iOS 主畫面之後,手機會把整份頁面存在本機,之後打開捷徑是顯示存的那一份,
-// 不會回來拿新的——所以資料更新、頁面重新部署了,手機看到的還是舊畫面。這段負責讓它更新。
-//
-// 做法:build 會把 BUILD_ID(整份頁面內容的 hash)寫進上面的標記區塊。切回 app 時去伺服器
-// 拿一份新的,只比對 BUILD_ID。不一樣就代表有新版,重載。
-//
-// fetch 用 cache:"reload" 而不是 "no-store":兩者都會跳過快取去拿,但只有 "reload" 會把
-// 拿到的結果寫回快取。少了這一步,接下來的 location.reload() 又會從快取拿到舊頁面,
-// 於是永遠重載不完。
-//
-// 三個頁面(dashboard-captain / dashboard-monkey / wallet-monkey)各有一份一模一樣的複本。
-// 這裡沒有任何規則、只有機制,所以不走 build 複製 METRICS 那條路。
+<script id="freshness">/*FRESHNESS_START*/
+// 頁面端程式,由 build_dashboard.js 注入每一頁的 FRESHNESS 標記區塊。
+// 加到 iOS 主畫面的頁面會一直顯示本機存的舊版。這段在開啟與切回前景時抓線上版本,
+// BUILD_ID 不同就重載。cache:"reload" 會把新頁面寫回快取,reload 才拿得到新版。
 (function () {
-  var MIN_GAP_MS = 30000;              // 頻繁切換 app 時不要每次都打
+  var MIN_GAP_MS = 30000;
   var SEEN_KEY = "freshness-seen";
   var last = 0;
   var busy = false;
@@ -947,8 +777,7 @@
         if (!text) return;
         var m = text.match(/\/\*BUILD_ID_START\*\/window\.BUILD_ID="([0-9a-f]+)"/);
         if (!m || m[1] === window.BUILD_ID) return;
-        // 同一個新版本只重載一次。萬一重載後拿到的還是舊頁面(CDN 還沒更新完),
-        // 沒有這道保險就會變成無限重載。
+        // 同一版本只重載一次,避免 CDN 尚未更新時無限重載
         try {
           if (sessionStorage.getItem(SEEN_KEY) === m[1]) return;
           sessionStorage.setItem(SEEN_KEY, m[1]);
@@ -961,11 +790,10 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") check();
   });
-  // 從主畫面捷徑切回來時,iOS 有時只送 pageshow(頁面是從 bfcache 復原的)。
+  // iOS 從主畫面切回時有時只送 pageshow(bfcache 復原)
   window.addEventListener("pageshow", function (e) { if (e.persisted) check(); });
-  // 開啟當下也檢查一次:這一次打開看到的,本來就可能是快取裡的舊頁面。
   check();
 })();
-</script>
+/*FRESHNESS_END*/</script>
 </body>
 </html>

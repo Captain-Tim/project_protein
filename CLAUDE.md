@@ -30,7 +30,6 @@ CI 的命令與執行順序以 [.github/workflows/pages.yml](.github/workflows/p
 ## 依任務載入文件
 
 - 新增訓練紀錄：[.claude/skills/log-workout/SKILL.md](.claude/skills/log-workout/SKILL.md)
-- 記錄睡眠：[.claude/skills/log-sleep/SKILL.md](.claude/skills/log-sleep/SKILL.md)
 - 使用炸雞券：[.claude/skills/use-coupon/SKILL.md](.claude/skills/use-coupon/SKILL.md)
 - 調整頁面區塊順序：[docs/page-layout.md](docs/page-layout.md)
 - 驗證桌面或手機畫面：[docs/verification.md](docs/verification.md)

@@ -1,9 +1,0 @@
-{
-  "date": "2026-08-09",
-  "medication": { "taken": true },
-  "bedtime": "03:00",
-  "wake_time": "09:45",
-  "quality": 3,
-  "morning": "groggy",
-  "note": null
-}

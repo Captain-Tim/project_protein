@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- 加到主畫面(只做 iOS,不支援 Android,所以沒有 manifest)。狀態列用不透明的 black,
-     black-translucent 會讓內容鑽到狀態列底下,把 header 壓掉。 -->
+<!-- 只支援加到 iOS 主畫面。狀態列用 black,black-translucent 會蓋住 header -->
 <link rel="apple-touch-icon" href="icons/captain-180.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -34,8 +33,7 @@
   .lbl { font-size: 10px; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; }
   .num { font-family: Consolas, ui-monospace, monospace; font-weight: 700; }
   .accent { color: var(--tab-c, var(--accent)); }
-  /* 趨勢差值:箭頭已代表「進步/退步」(配速 ▲=更快、重量 ▲=更重),故 ▲ 綠 / ▼ 紅。
-     掛在它描述的那個主數值底下,自己佔一行,所以要 block——inline 吃不到 margin-top */
+  /* 漲跌差值獨佔一行,放在對應主數值下方 */
   .delta { display: block; font-size: 10px; margin-top: 5px; }
   .delta.up { color: var(--pos); }
   .delta.down { color: var(--neg); }
@@ -47,16 +45,14 @@
     background: radial-gradient(600px 120px at 8% -30%, rgba(56, 189, 248, .32), transparent), #0d0e10;
     border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
   }
-  /* 頭像:光暈脈動(呼吸),點下去放大看原圖。
-     hover 放大掛在外層容器上,生日帽才會跟著一起放大——留在 img 上會變成頭像動、帽子不動 */
+  /* 頭像:光暈脈動,點擊放大。hover 掛在外層,生日帽才會一起放大 */
   .avaWrap { position: relative; display: inline-block; line-height: 0; flex: 0 0 auto;
     transition: transform .15s; }
   .avaWrap:hover { transform: scale(1.06); }
   .avatar { width: var(--ava); height: var(--ava); border-radius: 50%; display: block; object-fit: cover;
     border: 2px solid var(--person); cursor: zoom-in;
     animation: avatarPulse 2.2s ease-in-out infinite; }
-  /* 生日帽:平常 hidden,只有生日當天由 render 拿掉。尺寸與位移全部從 --ava 算出來,
-     桌機 62px 與手機 52px 共用同一組算式,改頭像大小不用重調帽子 */
+  /* 生日帽:只在生日當天顯示。尺寸與位移由 --ava 推導 */
   .bhat { position: absolute; left: 0; top: 0;
     width: calc(var(--ava) * .51); font-size: calc(var(--ava) * .4692);
     line-height: 1; text-align: center; pointer-events: none;
@@ -83,7 +79,7 @@
     color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
   #lightbox .close:hover { color: var(--ink); }
 
-  /* 熱力圖某日詳情小卡:點有紀錄的格子跳出,後方頁面模糊 */
+  /* 當日詳情彈窗 */
   #dayModal { position: fixed; inset: 0; z-index: 110; display: none;
     align-items: center; justify-content: center; padding: 20px;
     background: rgba(4, 4, 5, .72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
@@ -121,44 +117,34 @@
   .streak { margin-left: auto; display: flex; align-items: center; gap: 8px;
     background: var(--streak-bg); border: 1px solid var(--streak-border); border-radius: 999px; padding: 7px 14px; }
   .streak .n { font-size: 20px; font-weight: 800; color: var(--accent); font-family: Consolas, monospace; }
-  /* 連續 0 週:整個徽章熄掉。燒著的火焰配一個 0 太矛盾 */
+  /* 連續 0 週時整個徽章轉灰 */
   .streak.zero { background: transparent; border-color: var(--border); }
   .streak.zero .n { color: var(--muted); }
   .streak.zero .flame { filter: grayscale(1); opacity: .45; }
 
   h2.sec { font-size: 10px; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; margin: 18px 2px 8px; }
 
-  /* 課表:今天表定要做什麼。併入 Weekly Quest 那張卡,不另開一張——
-     課表內容撐不滿全寬,單獨一張卡在桌機會留一大塊白。
-     這張卡是 (課表, 今天日期) 的單純函數:不讀訓練紀錄、不判完成,所以永遠不會
-     跟紀錄互相矛盾。「本週湊了幾種」由旁邊的 Quest 圓環回答。 */
+  /* 課表併入 Weekly Quest 卡。只依課表與日期顯示,不讀訓練紀錄 */
   .pgHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  /* 部位名用等寬字:本頁所有大號數值都是 Consolas(.pr .v、.lwStats .v、.dcDate),
-     20px 也刻意不超過 h1 的 19px 太多,一張輔助卡的字比頁面標題大會很怪。
-     顏色吃卡片層級的 --tab-c(renderQuest 設成 --hm3),整張卡一套色。
-     部位色是 TRAINING LOG 那一段的語言,跨過來會讓一張卡出現兩套配色系統 */
+  /* 部位名用等寬字,與頁面其他大數值一致。顏色用卡片層級的 --tab-c */
   .pgPart { font-family: Consolas, ui-monospace, monospace; font-size: 20px; font-weight: 800;
     letter-spacing: .4px; line-height: 1.3; color: var(--tab-c, var(--accent)); }
   .pgDate { margin-bottom: 3px; }
   .pgPart.rest { color: var(--muted); }
-  /* 膠囊列每天都有,休息日是空的但保留高度,左欄才不會塌陷 */
+  /* 休息日保留膠囊列高度,左欄才不會塌陷 */
   .pgChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; min-height: 37px;
     padding-bottom: 8px; align-items: center; }
-  /* 強度(HEAVY/LIGHT)與動作用同一套樣式,不加底色。區分只靠排序:強度永遠排第一。
-     HEAVY/LIGHT 是短的全大寫詞,跟動作名稱在視覺上已經足夠不同 */
+  /* 強度與動作用同一套膠囊,強度永遠排第一 */
   .pgChips > div { flex: 0 0 auto; white-space: nowrap; font-size: 11px; font-weight: 700;
     letter-spacing: .4px; padding: 5px 11px; border-radius: 99px;
     border: 1px solid var(--tab-c, var(--border)); color: var(--tab-c, var(--muted)); }
   .pgNote { margin-top: 2px; font-size: 11px; color: var(--muted); line-height: 1.65; }
-  /* 左課表右圓環。卡片不上彩色邊框也不加光暈:光暈在本頁的既有語意是
-     「破紀錄/最新」(.pr.new、.bars i.on.cur),課表天天都在,天天發光會稀釋那個訊號 */
+  /* 左課表右圓環。不加光暈:光暈保留給 NEW 與本週 */
   .pgBody { display: flex; margin-top: 11px; }
   .pgL { flex: 1 1 0; min-width: 0; padding-right: 16px; }
   .pgR { flex: 1.35 1 0; min-width: 0; padding-left: 16px; border-left: 1px solid var(--border); }
 
-  /* Weekly Quest:三部位圓環,二元 0%/100%。
-     圓環與進度條的顏色都吃 --tab-c / --tab-glow / --xp-dim,由 renderQuest 設在卡片上,
-     這樣課表與 Quest 是同一套色——.ring 與 .xp 只有這張卡在用,不會波及別處 */
+  /* Weekly Quest:三部位圓環,0% 或 100%。顏色由 renderQuest 設在卡片上 */
   .ring { width: 88px; height: 88px; border-radius: 50%; flex: 0 0 auto;
     display: flex; align-items: center; justify-content: center; }
   .ring.done { box-shadow: 0 0 18px var(--tab-glow, rgba(227, 183, 63, .45)); }
@@ -172,38 +158,31 @@
     background: linear-gradient(90deg, var(--xp-dim, var(--accent-dim)), var(--tab-c, var(--accent)));
     box-shadow: 0 0 10px var(--tab-glow, rgba(227, 183, 63, .6)); }
 
-  /* TRAINING LOG 卡:動作 tab、PR 榜、趨勢圖與最近一次都是它的子區塊。
-     子區塊刻意不再是卡片——卡中卡會出現兩種深度的盒子並排,很吵。改用細線分段。
-     唯一保留邊框的內層是 .pr 統計磚:NEW 的流動光弧畫在邊框上,沒有邊框就沒有它。 */
+  /* TRAINING LOG 的子區塊用細線分段,不做卡中卡。只有 .pr 保留邊框,NEW 光弧畫在邊框上 */
   .tlSub { font-size: 11px; font-weight: 800; letter-spacing: .9px; color: var(--ink); }
   .tlSect { margin-top: 11px; }
   .tlSect + .tlSect { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
   /* 間距用內距而不是 gap,分隔線才會落在兩格正中間 */
   .tlRow { display: flex; gap: 0; }
   .tlRow > div { flex: 1 1 0; min-width: 0; }
-  /* 分隔線掛在左邊的圖表格,不掛在 LAST WORKOUT 上——它 hover 要整圈亮起來,
-     線掛在它身上會變成雙線 */
+  /* 分隔線掛在圖表格,LAST WORKOUT 的 hover outline 才不會疊成雙線 */
   .tlRow > .chartCell { padding-right: 22px; border-right: 1px solid var(--border);
     transition: border-color .12s; }
   .tlRow > .lwCell { padding: 6px 10px 8px 22px; border-radius: 12px; }
-  /* hover:整圈用部位色亮起來,把原本「整張卡邊框變色」那個提示還回來。
-     用 outline 不用 border:不佔版面所以內容不會位移,而且會跟著圓角走。
-     2px 而不是 1px:原本是「已經存在的邊框變色」,現在是「線從無到有」,
-     同樣 1px 的線從無到有看起來明顯更細。2px 跟 .tabBtn.on 的選中態同一個厚度。
-     上浮拿掉:沒有盒子,浮起來沒有依據。 */
+  /* hover:2px outline 整圈亮起,不佔版面且跟著圓角 */
   .lwCell.lw { outline: 2px solid transparent; outline-offset: -1px;
     transition: background-color .12s, outline-color .12s; }
   .lwCell.lw:hover { transform: none; background: rgba(255, 255, 255, .035);
     outline-color: var(--tab-c, var(--accent)); }
-  /* hover 時讓分隔線淡出:它就貼在 outline 左段外面 1px,兩條線擠在一起會很瑣碎 */
+  /* hover 時分隔線淡出,避免貼著 outline */
   .tlRow:has(.lwCell:hover) > .chartCell { border-right-color: transparent; }
 
-  /* 兩層 tab(部位 → 動作)與熱力圖年份 tab 共用同一套按鈕樣式 */
+  /* 動作 tab 與熱力圖年份 tab 共用按鈕樣式 */
   .tabRow { display: flex; flex-wrap: wrap; gap: 6px; }
   .tabBtn { font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .4px; cursor: pointer;
     padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); background: transparent;
     color: var(--muted); transition: color .15s, border-color .15s, box-shadow .15s; }
-  /* hover 用該 tab 自己的色,不要用全站金色;選中態再靠 2px 邊框 + 彩色文字 + 光暈區分 */
+  /* hover 用該 tab 自己的顏色 */
   .tabBtn:hover { color: var(--ink); border-color: var(--tab-c, var(--accent)); }
   .tabBtn.on { color: var(--tab-c, var(--accent)); border-color: var(--tab-c, var(--accent));
     border-width: 2px; padding: 5px 13px; box-shadow: 0 0 12px var(--tab-glow, rgba(227, 183, 63, .25)); }
@@ -211,7 +190,7 @@
   .pr { flex: 1 1 0; min-width: 0; text-align: center; padding: 16px 10px; background: var(--card);
     border: 1px solid var(--border); border-radius: 16px; position: relative; }
   .pr.new { border-color: var(--tab-c, var(--accent)); box-shadow: 0 0 18px var(--tab-glow, rgba(227, 183, 63, .28)); }
-  /* NEW 紀錄卡:一段光弧繞邊框流動(漸層流動邊框) */
+  /* NEW 紀錄卡:光弧沿邊框流動 */
   .pr.new::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
     pointer-events: none;
     background: conic-gradient(from var(--ang), transparent 0 55%, var(--tab-c, var(--accent)) 72%,
@@ -229,7 +208,7 @@
   .pr .tag { position: absolute; top: -8px; right: 10px; background: var(--tab-c, var(--accent)); color: #0a0a0a;
     font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: .5px; }
 
-  /* 柱狀圖:柱體不填滿整格(留白,避免糊成色塊),空白週留淡軌道當位置參考 */
+  /* 柱狀圖:柱體留白,空白週保留淡軌道 */
   .bars { display: flex; align-items: flex-end; gap: 8px; height: 88px; --bw: 22px;
     border-bottom: 1px solid var(--border); }
   .bars .slot { position: relative; flex: 1 1 0; min-width: 0; height: 100%;
@@ -242,31 +221,28 @@
   .bars i.on.cur { box-shadow: 0 0 9px var(--tab-glow, rgba(227, 183, 63, .28)); }
   .barx { display: flex; gap: 8px; font-size: 9px; color: var(--muted); margin-top: 6px; }
   .barx span { flex: 1 1 0; min-width: 0; text-align: center; }
-  /* 最近一次訓練:整張卡可點,開的是熱力圖那個當日詳情彈窗。
-     所有數值用 --tab-c,跟著部位 tab 換色——這是本頁既有的語彙。
-     桌機只有約 300px 寬,字級以窄欄為基準,手機再放大回去。 */
+  /* LAST WORKOUT:整張卡開當日詳情,數值跟著部位色。字級以桌機約 300px 的窄欄為準 */
   .lw { display: block; text-decoration: none; color: inherit; cursor: pointer;
     transition: border-color .12s, transform .12s; }
   .lw:hover { border-color: var(--tab-c, var(--accent)); transform: translateY(-1px); }
   .lwHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  /* 距今天數的三段號誌。這裡不用 --tab-c:它講的是「多久沒練」,跟練哪個部位無關 */
+  /* 距今天數號誌,不跟部位色 */
   .lwAgo.fresh { color: var(--pos); }
   .lwAgo.warn { color: #ffb648; }
   .lwAgo.stale { color: var(--neg); }
   .lwName { font-size: 16px; font-weight: 800; letter-spacing: .3px; margin-top: 8px; line-height: 1.35; }
   .lwDate { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
-  /* 三個主數值均分撐滿,靠左排會在右側空一塊 */
+  /* 三個主數值均分撐滿 */
   .lwStats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
   .lwStats > div { flex: 1 1 0; min-width: 0; }
   .lwStats .v { font-family: Consolas, ui-monospace, monospace; font-weight: 800;
     font-size: 20px; color: var(--tab-c, var(--accent)); line-height: 1.15; }
-  /* 下段不畫分隔線:卡片扁平化之後它上下已經各有一條,中間再一條就是三條等距橫線
-     擠在一屏,讀起來像三個並列區塊,其實只是一張卡。改用加大的留白分段。 */
+  /* 用留白分段,不加分隔線 */
   .lwExtra { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .lwExtra > div { display: flex; align-items: baseline; gap: 4px; }
   .lwExtra b { font-family: Consolas, ui-monospace, monospace; color: var(--ink); font-weight: 800; font-size: 13px; }
   .lwExtra span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
-  /* 組數明細沿用彈窗的 .dcSet 藥丸,不另外做一套。與 .lwExtra 同理,不畫分隔線 */
+  /* 組數明細沿用彈窗的 .dcSet */
   .lwSetRow { margin-top: 18px; }
   .lwPR { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 800;
     letter-spacing: .4px; color: #0a0a0a; background: var(--tab-c, var(--accent)); border-radius: 99px;
@@ -282,8 +258,7 @@
     padding: 5px 9px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
   [data-tip] { cursor: pointer; }
 
-  /* 熱力圖:一年 53 欄放不進手機,自己在容器內橫向捲動 */
-  /* 捲軸跟著熱力圖的人物色(--hm ramp 取自頭像冰藍),不要用全站的金色 accent */
+  /* 熱力圖在容器內橫向捲動 */
   .hmScroll { overflow-x: auto; padding-bottom: 10px; flex: 1 1 auto; min-width: 0;
     scrollbar-width: thin; scrollbar-color: var(--hm3) #15171a; }
   .hmScroll::-webkit-scrollbar { height: 7px; }
@@ -311,7 +286,7 @@
     header.hero h1 { font-size: 17px; }
     .streak { margin-left: 0; width: 100%; justify-content: center; margin-top: 10px; }
     .row { flex-direction: column; }
-    /* 課表與圓環改上下排,分隔線從左邊換到上面 */
+    /* 手機上課表與圓環改上下排,分隔線改到上方 */
     .pgBody { flex-direction: column; }
     .pgL { padding-right: 0; }
     .pgR { padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1px solid var(--border); }
@@ -324,15 +299,12 @@
     .pr .v { font-size: 17px; }
     .pr .d { font-size: 9px; }
     .pr .tag { right: 4px; }
-    /* 手機順序:LAST WORKOUT 排在趨勢圖之前。最近一次比長期趨勢即時,
-       一屏看得到的東西少,即時的排前面。
-       DOM 順序沒變(趨勢圖在前),所以分隔線要從圖表格的右邊換到上邊,
-       不然那條線會出現在整個區塊的最上面。 */
+    /* 手機上 LAST WORKOUT 排在前面(見 page-layout.md),分隔線改到上方 */
     .tlRow { flex-direction: column; gap: 14px; }
     .tlRow > .lwCell { order: -1; padding: 6px 0 8px; }
     .tlRow > .chartCell { padding-right: 0; border-right: 0;
       padding-top: 13px; border-top: 1px solid var(--border); }
-    /* 手機是全寬,不再是窄欄,字級放大回來 */
+    /* 手機全寬,字級放大 */
     .lwName { font-size: 19px; }
     .lwStats { gap: 22px; }
     .lwStats .v { font-size: 24px; }
@@ -390,11 +362,11 @@
 <div id="dayModal"></div>
 
 <script>
-/* 資料由 scripts/build_dashboard.js 注入此標記區塊,請勿手改 START/END 之間 */
+/* 以下標記區塊由 scripts/build_dashboard.js 產生,不要手改 */
 /*WORKOUT_DATA_START*/window.WORKOUT_DATA={"sessions":[{"date":"2026-01-26","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":60,"note":"心率 150 bpm，偏高，已超出 Zone 2 區間 (距離為推估值:速度不可考,以 7 km/h × 時間計算)","distance_km":7}],"note":null},{"date":"2026-01-28","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":60,"note":"心率降至 140 bpm，較上次改善，配速 5.5–6 km/h","distance_km":5.8}],"note":null},{"date":"2026-01-29","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":40,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}],"note":"熱身組"}],"cardio":[],"note":null},{"date":"2026-01-30","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":35,"note":"時間壓縮，配速拉高至 6.6 km/h，心率 160–170 bpm，已偏移至 Zone 3–4","distance_km":3.9}],"note":null},{"date":"2026-02-02","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":45,"note":"配速 6 km/h，心率 130–150 bpm","distance_km":4.5}],"note":null},{"date":"2026-02-05","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":60,"note":"配速 6 km/h，心率 130–140 bpm，本週累計 105 min","distance_km":6}],"note":null},{"date":"2026-02-06","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}],"note":"最後一組出現震盪，神經控制達臨界點"},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"後段組數續航力不足"},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"技術突破，後三角感受度強烈"}],"cardio":[],"note":null},{"date":"2026-02-09","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":40,"note":"配速 6 km/h，心率降至 ~130 bpm，有氧效率明顯提升","distance_km":4}],"note":null},{"date":"2026-02-12","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":40,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}],"note":"熱身組；時間壓縮，穩定訓練重量"}],"cardio":[],"note":null},{"date":"2026-02-14","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8}],"note":"降重，穩定組；40 磅吃力，穩定肌群達臨界點"},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"後段組數背闊肌孤立仍需加強"},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}],"note":"背部感受度普通，核心發力有找到"},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8}],"note":"後段充血感強烈"}],"cardio":[],"note":null},{"date":"2026-02-19","type":"Cardio","strength":[],"cardio":[{"exercise":"HIIT","duration_min":30,"distance_km":3.7,"work_speed_kmh":12,"work_min":1,"rest_speed_kmh":5,"rest_min":2,"rounds":10,"max_hr_bpm":188,"calories_kcal":230,"note":"卡路里 230 為估值：當天沒有機器讀數，依距離 3.7 km 與 2026-08-29 的 346 kcal / 5.64 km 換算"},{"exercise":"Zone 2","duration_min":30,"note":"接續 HIIT 執行，肝醣耗盡狀態下強迫燃脂 (距離為推估值:速度不可考,以 7 km/h × 時間計算)","distance_km":3.5}],"note":null},{"date":"2026-02-20","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}],"note":"向內傾斜握法，胸大肌孤立良好"},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"手肘朝前軌跡，闊背肌充血"},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}],"note":"寬握，菱形肌與中斜方肌精準命中"},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8}],"note":"紮營站姿，底部向兩側撕裂"}],"cardio":[],"note":null},{"date":"2026-02-21","type":"Leg/Shoulder Day","strength":[{"exercise":"Split Squat","unit":"lb","sets":[{"weight":15,"reps":8},{"weight":15,"reps":8},{"weight":15,"reps":8},{"weight":15,"reps":8},{"weight":15,"reps":8}],"note":"上身直立，後腳純支架，前腳股四頭肌孤立"}],"cardio":[],"note":null},{"date":"2026-02-27","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}],"note":"胸肌發力比例大幅提升"},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"離心放慢，大圓肌與闊背肌精準刺激"},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}],"note":"末端組數闊背肌微幅不適，注意肩胛骨鎖定"},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":10,"reps":8},{"weight":10,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8}],"note":"降重組；掌根推砸，慢速離心"}],"cardio":[],"note":null},{"date":"2026-03-06","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8}],"note":"穩定組；首次突破 40 磅門檻，末端需監控肩胛骨"},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"手肘垂直砸向口袋，頂端主動煞車"},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8}],"note":"手肘釘死肋骨，三頭高負載"}],"cardio":[],"note":null},{"date":"2026-03-09","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":60,"reps":7}],"note":"首次觸及 60 kg，僅完成 7 下，腹內壓需鎖死"},{"exercise":"Face Pull","unit":"kg","sets":[{"weight":1.7,"reps":10},{"weight":1.7,"reps":10},{"weight":1.7,"reps":10},{"weight":1.7,"reps":10},{"weight":1.7,"reps":10}],"note":"首次加入，肩胛骨中段感受度佳，零斜方肌代償"}],"cardio":[],"note":null},{"date":"2026-03-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":35,"note":"停機兩週後重啟，配速 8 km/h，降階為有氧暖機","distance_km":4.7}],"note":null},{"date":"2026-03-21","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":35,"reps":8}],"note":"出現動作不穩，穩定肌群超載；最後一組降重"},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}],"note":"後段菱形肌感受度消失，出現代償"},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8}],"note":"底部有關節卡頓感，暫不加重"}],"cardio":[],"note":null},{"date":"2026-03-23","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":45,"note":"坡度 4，配速 6.0 km/h，心率 130–140 bpm","distance_km":4.5}],"note":null},{"date":"2026-03-24","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":45,"note":"配速 6.6 km/h，心率 140–150 bpm，停機後過渡恢復週","distance_km":4.9}],"note":null},{"date":"2026-04-03","type":"Leg/Shoulder Day","strength":[{"exercise":"Face Pull","unit":"kg","sets":[{"weight":1.7,"reps":15},{"weight":1.7,"reps":15},{"weight":1.7,"reps":15},{"weight":1.7,"reps":15},{"weight":1.7,"reps":15}]}],"cardio":[],"note":null},{"date":"2026-04-11","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8},{"weight":12.5,"reps":8}]}],"cardio":[],"note":"啞鈴臥推：後段三頭先力竭，下週觀察是姿勢問題或訓練空窗。滑輪下拉：末兩組末兩下力竭。三頭下壓：末兩組末兩下力竭。坐姿划船：今日跳過（器材被占用＋疲勞）。"},{"date":"2026-04-23","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":38,"note":"6 km/h, ~140 bpm","distance_km":3.8}],"note":null},{"date":"2026-04-25","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":60,"note":"跑步 7 km/h","distance_km":7}],"note":null},{"date":"2026-04-25","type":"Chest/Back Day","strength":[{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8}]}],"cardio":[],"note":"啞鈴臥推：手臂先痠，姿勢有點歪掉，需留意小臂垂直地面。\n坐姿寬握划船：感受度蠻好的。\n三頭下壓：第3組嘗試13.75kg，但姿勢會跑掉。"},{"date":"2026-04-27","type":"Leg/Shoulder Day","strength":[{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.25,"reps":15},{"weight":1.25,"reps":15},{"weight":1.25,"reps":15},{"weight":1.25,"reps":15},{"weight":1.25,"reps":15}]}],"cardio":[],"note":null},{"date":"2026-04-28","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":45,"distance_km":4.5}],"note":"時速約 6 km/h，心率約 130 bpm，坡度 1.5"},{"date":"2026-05-08","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-05-14","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":35,"distance_km":4.1}],"note":"配速 7 km/hr。今天體感比較累，可能跟最近比較少跑、睡眠比較少有關。"},{"date":"2026-05-17","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.5,"reps":8},{"weight":11.5,"reps":8},{"weight":11.5,"reps":8},{"weight":11.5,"reps":8},{"weight":11.5,"reps":8}]}],"cardio":[],"note":"啞鈴臥推:採用快推慢放,變得很吃力,下週繼續努力\n坐姿划船:感受不錯,下週應該可以加重量\n三頭下拉:力竭"},{"date":"2026-05-24","type":"Chest/Back Day","strength":[{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}],"note":"第四組開始有點沒力"},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}],"note":"嘗試 27kg × 1 組 × 8 下後改回 24kg；今天刻意坐比較直接近 90 度,避免上週腰痠,但感覺有點代償到上斜方,明天觀察痠痛部位"},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8}],"note":"第四組開始無力做不完全程,硬撐下來"}],"cardio":[],"note":"今天沒有胸推,因為客滿了。明顯感受到最近訓練量不足,成績開始退步。\n隔天觀察痠痛部位，正常合理。不過這次多了後三角肌的痠痛，也算是坐姿划船正常出力部位"},{"date":"2026-05-26","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15}]}],"cardio":[],"note":"熱身組：\nSumo Squat 20 kg × 8\nCable Lateral Raise 1.25 kg × 15"},{"date":"2026-06-03","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8},{"weight":12.75,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-06-13","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50,"note":"5 公里, 配速約 6.5 km/h, 心率約 160-170","distance_km":5.4}],"note":null},{"date":"2026-06-19","type":"Leg/Shoulder Day","strength":[{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15}]},{"exercise":"Hack Squat","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-06-27","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":45,"note":"7 km/h","distance_km":5.3}],"note":null},{"date":"2026-07-11","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":45,"distance_km":4.5}],"note":null},{"date":"2026-07-12","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30,"distance_km":3.5,"avg_hr_bpm":150}],"note":null},{"date":"2026-07-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":45,"distance_km":5.22}],"note":null},{"date":"2026-07-18","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":30,"reps":8},{"weight":30,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-07-28","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":46.6,"distance_km":5,"avg_hr_bpm":135}],"note":null},{"date":"2026-07-31","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30,"distance_km":3.2,"incline_level":0,"calories_kcal":248}],"note":null},{"date":"2026-08-01","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":50.4,"distance_km":5.27,"incline_level":3.5,"avg_hr_bpm":130,"calories_kcal":350}],"note":null},{"date":"2026-08-07","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":30,"reps":8},{"weight":30,"reps":8},{"weight":30,"reps":8},{"weight":30,"reps":8},{"weight":30,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15}]}],"cardio":[],"note":null},{"date":"2026-08-12","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":50,"distance_km":5.02,"incline_level":2,"avg_hr_bpm":120,"calories_kcal":284}],"note":null},{"date":"2026-08-14","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":50.1,"distance_km":4.99,"incline_level":2,"avg_hr_bpm":125,"calories_kcal":289}],"note":null},{"date":"2026-08-16","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":51,"distance_km":5.48,"incline_level":2,"avg_hr_bpm":125,"calories_kcal":313}],"note":null},{"date":"2026-08-18","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":30,"reps":8},{"weight":30,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-08-21","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15}]}],"cardio":[],"note":null},{"date":"2026-08-22","type":"Cardio","strength":[],"cardio":[{"exercise":"Cycling","duration_min":45,"distance_km":18.33,"resistance_level":6,"avg_hr_bpm":125,"calories_kcal":216}],"note":null},{"date":"2026-08-26","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":7},{"weight":35,"reps":7},{"weight":35,"reps":8},{"weight":30,"reps":8},{"weight":30,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-08-27","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15}]}],"cardio":[],"note":null},{"date":"2026-08-29","type":"Cardio","strength":[],"cardio":[{"exercise":"HIIT","duration_min":49.9,"distance_km":5.64,"work_speed_kmh":12,"work_min":1,"rest_speed_kmh":5,"rest_min":2,"rounds":10,"incline_level":0,"max_hr_bpm":180,"calories_kcal":346,"note":null}],"note":null},{"date":"2026-08-30","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":50,"distance_km":5.02,"incline_level":2.5,"avg_hr_bpm":120,"calories_kcal":297}],"note":null},{"date":"2026-09-01","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":6}]}],"cardio":[],"note":null},{"date":"2026-09-03","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":40,"reps":8},{"weight":40,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15},{"weight":1.88,"reps":15}]}],"cardio":[],"note":null},{"date":"2026-09-05","type":"Cardio","strength":[],"cardio":[{"exercise":"HIIT","duration_min":47.4,"distance_km":5.34,"work_speed_kmh":12,"work_min":1,"rest_speed_kmh":5,"rest_min":2,"rounds":10,"incline_level":0,"max_hr_bpm":170,"calories_kcal":313,"note":null}],"note":null},{"date":"2026-09-07","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":6}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-09-09","type":"Leg/Shoulder Day","strength":[{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10}]},{"exercise":"Hack Squat","unit":"lb","sets":[{"weight":25,"reps":8},{"weight":25,"reps":8},{"weight":25,"reps":8},{"weight":25,"reps":8},{"weight":25,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-09-11","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":41,"distance_km":3.66,"incline_level":8,"avg_hr_bpm":135,"calories_kcal":341}],"note":null},{"date":"2026-09-15","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":1.88,"reps":15},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10}]}],"cardio":[],"note":null},{"date":"2026-09-16","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":30,"distance_km":2.99,"incline_level":6,"avg_hr_bpm":130,"calories_kcal":246}],"note":null},{"date":"2026-09-18","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":6},{"weight":11.25,"reps":6}]}],"cardio":[],"note":null},{"date":"2026-09-19","type":"Cardio","strength":[],"cardio":[{"exercise":"HIIT","duration_min":34.05,"distance_km":4.18,"incline_level":0,"work_speed_kmh":12,"work_min":1,"rest_speed_kmh":5,"rest_min":2,"rounds":10,"avg_hr_bpm":142,"max_hr_bpm":170,"calories_kcal":314,"note":null}],"note":null},{"date":"2026-09-23","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8},{"weight":50,"reps":8}]},{"exercise":"Split Squat","unit":"lb","sets":[{"weight":10,"reps":8},{"weight":10,"reps":8},{"weight":10,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-09-26","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-09-30","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":9},{"weight":50,"reps":9},{"weight":50,"reps":9},{"weight":50,"reps":9}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10}]}],"cardio":[],"note":null},{"date":"2026-10-10","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":10},{"weight":50,"reps":10},{"weight":50,"reps":10},{"weight":50,"reps":10}]}],"cardio":[],"note":null},{"date":"2026-10-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":45,"distance_km":4.5,"incline_level":6,"avg_hr_bpm":125,"calories_kcal":367}],"note":null},{"date":"2026-10-20","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":7}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8}]},{"exercise":"Seated Row","unit":"kg","sets":[{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8},{"weight":24,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-10-21","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":10},{"weight":50,"reps":10},{"weight":50,"reps":10},{"weight":50,"reps":11}]}],"cardio":[],"note":null},{"date":"2026-10-26","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.5,"distance_km":5.19,"incline_level":0,"avg_hr_bpm":152,"max_hr_bpm":178,"calories_kcal":498}],"note":null},{"date":"2026-11-05","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":7}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-11-11","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":10},{"weight":50,"reps":10},{"weight":50,"reps":10},{"weight":50,"reps":12}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10},{"weight":2.5,"reps":10}]}],"cardio":[],"note":null},{"date":"2026-11-21","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":30.27,"distance_km":2.57,"incline_level":9,"avg_hr_bpm":136,"max_hr_bpm":149,"calories_kcal":254}],"note":null},{"date":"2026-11-25","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8}]}],"cardio":[],"note":null},{"date":"2026-11-30","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":8},{"weight":35,"reps":9}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":9}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":9}]}],"cardio":[],"note":null},{"date":"2026-12-03","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":30.18,"distance_km":2.46,"incline_level":9,"avg_hr_bpm":133,"max_hr_bpm":141,"calories_kcal":237}],"note":null},{"date":"2026-12-05","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":50,"reps":10},{"weight":60,"reps":6},{"weight":60,"reps":6},{"weight":60,"reps":6}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":2.5,"reps":10},{"weight":3,"reps":10},{"weight":3,"reps":10},{"weight":3,"reps":10},{"weight":3,"reps":10}]}],"cardio":[],"note":null},{"date":"2026-12-08","type":"Chest/Back Day","strength":[{"exercise":"Bench Press","unit":"lb","sets":[{"weight":35,"reps":8},{"weight":35,"reps":9},{"weight":35,"reps":8},{"weight":40,"reps":6},{"weight":40,"reps":6}]},{"exercise":"Lat Pulldown","unit":"kg","sets":[{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":8},{"weight":20,"reps":10}]},{"exercise":"Triceps Pushdown","unit":"kg","sets":[{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":8},{"weight":11.25,"reps":9}]}],"cardio":[],"note":null},{"date":"2026-12-12","type":"Leg/Shoulder Day","strength":[{"exercise":"Sumo Squat","unit":"kg","sets":[{"weight":50,"reps":8},{"weight":60,"reps":6},{"weight":60,"reps":6},{"weight":60,"reps":7},{"weight":60,"reps":8}]},{"exercise":"Lateral Raise","unit":"kg","sets":[{"weight":3,"reps":8},{"weight":3.75,"reps":8},{"weight":3.75,"reps":8},{"weight":3.75,"reps":8},{"weight":3.75,"reps":8}]},{"exercise":"Split Squat","unit":"lb","sets":[{"weight":5,"reps":8},{"weight":5,"reps":8},{"weight":5,"reps":8},{"weight":5,"reps":8}]}],"cardio":[],"note":null}]};/*WORKOUT_DATA_END*/
 /*PROGRAM_DATA_START*/window.PROGRAM_DATA={"anchor":{"week_start":"2026-08-10","cycle":"A"},"cycles":{"A":{"mon":{"part":"Leg/Shoulder","variant":"HEAVY","exercises":["Hack Squat","Split Squat","Leg Curl"],"note":"這是兩週內唯一以哈克深蹲為主的訓練日。深度控制在骨盆明顯捲起之前，不必強求蹲到底。"},"tue":{"part":"Cardio","exercises":["Zone 2"]},"wed":{"part":"Chest/Back","variant":"HEAVY"},"thu":{"part":"Leg/Shoulder","variant":"LIGHT","exercises":["Sumo Squat","Leg Curl"],"note":"這堂以補充刺激為主，重量、組數及力竭程度都應低於主要訓練日，避免影響星期六 HIIT。"},"fri":{"part":"Cardio","exercises":["Zone 2"]},"sat":{"part":"Cardio","exercises":["HIIT"]},"sun":null},"B":{"mon":{"part":"Chest/Back","variant":"HEAVY"},"tue":{"part":"Cardio","exercises":["Zone 2"]},"wed":{"part":"Leg/Shoulder","variant":"HEAVY","exercises":["Sumo Squat","Split Squat","Leg Curl"]},"thu":{"part":"Cardio","exercises":["Zone 2"]},"fri":{"part":"Chest/Back","variant":"LIGHT"},"sat":{"part":"Cardio","exercises":["Zone 2"]},"sun":null}}};/*PROGRAM_DATA_END*/
 /*PROFILE_DATA_START*/window.PROFILE_DATA={"birthday":"05-01"};/*PROFILE_DATA_END*/
-/*BUILD_ID_START*/window.BUILD_ID="1f475a062d52";/*BUILD_ID_END*/
+/*BUILD_ID_START*/window.BUILD_ID="1ea4b22ba3bb";/*BUILD_ID_END*/
 </script>
 <script>
 "use strict";
@@ -404,16 +376,15 @@
   const SVGNS = "http://www.w3.org/2000/svg";
   const MIN_PR_KM = 2;
   const HEATMAP_DAYS = 365;
-  // 重訓趨勢圖取這個動作最近幾次。lineChart 每 ceil(n/8) 個點才標一次日期,
-  // 所以 8 是「每個點都標得到日期」的上限,再多就有點是沒有座標的。
+  // 趨勢圖最多取 8 次,每個點都標得到日期。見 strength-weight-trend.md
   const TREND_SESSIONS = 8;
   const WEEKLY_PARTS = ["Leg/Shoulder Day", "Chest/Back Day", "Cardio"];
   const PART_LABEL = { "Leg/Shoulder Day": "Leg/Shoulder", "Chest/Back Day": "Chest/Back", "Cardio": "Cardio" };
 
-  // 瀏覽用的 tab 依「動作練哪個部位」分,比 WEEKLY_PARTS(訓練日類別)更細
+  // 動作 tab 依部位分,比 WEEKLY_PARTS 的訓練日類別更細
   const TAB_PARTS = ["Leg", "Shoulder", "Chest", "Back", "Cardio"];
   const TAB_COLOR = { Leg: "var(--c-leg)", Shoulder: "var(--c-shoulder)", Chest: "var(--c-chest)", Back: "var(--c-back)", Cardio: "var(--c-cardio)" };
-  // PR 卡「NEW」光暈用,跟 --c-leg 等色一一對應的 rgba(.28)
+  // PR 卡 NEW 光暈,與部位色對應
   const TAB_GLOW28 = {
     Leg: "rgba(96, 165, 250, .28)", Shoulder: "rgba(52, 211, 153, .28)", Chest: "rgba(167, 139, 250, .28)",
     Back: "rgba(244, 114, 182, .28)", Cardio: "rgba(251, 191, 36, .28)",
@@ -427,10 +398,9 @@
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const DAY = 86400000;
 
-  // 課表(表定要做什麼)。沒有課表檔時 build 注入 null,整個區塊就不顯示。
+  // 課表。沒有課表檔時為 null,不顯示
   const PROGRAM = window.PROGRAM_DATA || null;
-  // 兩個陣列都用 getDay() 當索引,所以從星期日起算——這跟 weekStart() 的「週一起算」
-  // 是兩回事,前者是 JS 的索引、後者是「一週從哪天開始」。
+  // 兩個陣列以 getDay() 為索引,從星期日起算
   const DOW_KEY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
   const DOW_LABEL = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
@@ -443,8 +413,7 @@
   const addDays = (dateStr, n) => { const d = parseDate(dateStr); d.setDate(d.getDate() + n); return toStr(d); };
   const round1 = (n) => Math.round(n * 10) / 10;
   const round2 = (n) => Math.round(n * 100) / 100;
-  // 定義在這裡而不是彈窗那一段:renderAll() 在檔案中段就跑了,
-  // 放後面的話 LAST WORKOUT 渲染時會踩到 const 的 TDZ。
+  // 放在這裡以免 renderAll() 渲染 LAST WORKOUT 時遇到 TDZ
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function formatPace(p) {
@@ -453,12 +422,7 @@
     return ss === 60 ? (mm + 1) + ":00" : mm + ":" + String(ss).padStart(2, "0");
   }
 
-  // Catmull-Rom → Bezier 平滑曲線,取代直線段折線。
-  // 控制點的 y 夾在該段兩端之間。不夾的話 Catmull-Rom 會在轉折處衝過頭,
-  // 35 → 40 → 35 這種只加重一次的情形,曲線頂點會爬到 40 以上,
-  // 圖上就出現比史上最高還高的位置。
-  // 曲線本身仍會經過 37.5 這類器材上不存在的重量,那是為了圖好看刻意接受的,
-  // 見 docs/specs/strength-weight-trend.md。
+  // Catmull-Rom 轉 Bezier 平滑曲線。控制點 y 夾在每段兩端之間,曲線才不會超過實際極值
   function smoothPath(pos) {
     const clampY = (v, a, b) => Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
     let d = "M " + pos[0][0] + " " + pos[0][1];
@@ -471,13 +435,8 @@
     return d;
   }
 
-  // y 軸格線畫在實際出現過的值上,不畫在「範圍的最低、中間、最高」。
-  // 重量是器材級距一階一階跳的(啞鈴 5 lb、纜繩片 2.5 kg),取範圍中點會標出
-  // 37.5 這種永遠不會出現的重量,三條格線有可能沒有一條是真的。
+  // y 軸格線只畫實際出現過的重量:最低與最高必收,中間值太擠就省略。見 strength-weight-trend.md
   //
-  // 最低與最高一定收(那是趨勢的兩個端點,而且映射後永遠隔 90/1.3 ≈ 69px)。
-  // 中間的值由低往高塞,但畫面上離鄰居不到 GRID_MIN_GAP 就丟掉:三頭下壓的
-  // 12.5 與 12.75 只差 0.25 kg,映射到 90px 高的繪圖區只隔 11px,兩個 9px 的標籤會黏在一起。
   const GRID_MAX = 4, GRID_MIN_GAP = 14;
   function gridValues(ys, Y) {
     const uniq = [...new Set(ys)].sort((a, b) => a - b);
@@ -493,11 +452,9 @@
 
   let chartSeq = 0;
 
-  // 單一動作的重量趨勢:直接以「這個動作出現過的那次訓練」為 X 軸,不分期
+  // 重量趨勢:X 軸是該動作出現過的每次訓練
   function lineChart(points, color) {
-    // viewBox 是 480 寬而不是 320:SVG 用 width:100% 等比縮放,卡片拿掉 max-width 之後
-    // 會撐到 ~744px。用 320 的話高度會長到 298px、圖裡的字也跟著放大;
-    // 用 480 算出來的高度與字級,跟以前 320 塞進 480px 卡片時幾乎一樣。
+    // viewBox 寬 480:卡片撐寬時,高度與字級才不會跟著放太大
     const W = 480, H = 128, P = { l: 38, r: 12, t: 14, b: 24 };
     const s = svg(W, H);
     if (!points.length) return s;
@@ -508,7 +465,7 @@
     const X = (i) => P.l + (n <= 1 ? 0.5 : i / (n - 1)) * (W - P.l - P.r);
     const Y = (y) => H - P.b - (yMax === yMin ? 0.5 : (y - yMin) / (yMax - yMin)) * (H - P.t - P.b);
     const baseY = H - P.b;
-    // 映射範圍留 15% 空白讓線與圓點不貼上下緣,但格線只畫真實值,兩件事分開。
+    // 映射上下留 15%,與格線選值是兩件事
     gridValues(ys, Y).forEach((v) => {
       s.appendChild(el("line", { x1: P.l, y1: Y(v), x2: W - P.r, y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
       s.appendChild(el("text", { x: P.l - 5, y: Y(v) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--muted)" }, "" + round2(v)));
@@ -556,15 +513,12 @@
         byDate.set(s.date, cur);
       });
     });
-    // 心率／坡度／阻力／卡路里只在當天只有一筆時才帶。兩筆以上心率不能相加、
-    // 坡度與阻力不能平均,湊出來的數字沒有意義。
-    // LAST WORKOUT 用得到,其他消費者(PR、週距離)不看這幾欄。
+    // 心率、坡度、阻力、卡路里只在當天恰好一筆時才帶
     return [...byDate.values()].map((r) => ({
       date: r.date, km: round2(r.km), min: r.min,
       hr: r.n === 1 ? r.one.avg_hr_bpm : undefined,
       maxhr: r.n === 1 ? r.one.max_hr_bpm : undefined,
-      // 衝刺速度是「設定的」不是「量到的」,同日多筆取最大就有意義(取最猛的那段),
-      // 所以不像心率/坡度那樣要求當天只有一筆
+      // 衝刺速度是設定值,同日多筆取最大
       speed: r.speed,
       incline: r.n === 1 ? r.one.incline_level : undefined,
       res: r.n === 1 ? r.one.resistance_level : undefined,
@@ -581,9 +535,8 @@
       if (r.km >= MIN_PR_KM && (!fp || pace < fp.pace)) fp = { pace, date: r.date, km: r.km };
       if (!lr || r.km > lr.km) lr = { km: r.km, date: r.date };
       if (!lt || r.min > lt.min) lt = { min: r.min, date: r.date };
-      // 卡路里是選配欄位,沒記的日子不參賽(不是當成 0,那會讓沒記的日子看起來最差)
+      // 沒記卡路里的日子不參賽,不當成 0
       if (r.kcal != null && (!mc || r.kcal > mc.kcal)) mc = { kcal: r.kcal, date: r.date };
-      // 衝刺速度同理:沒有這欄的動作(Zone 2 等)不參賽,不是速度 0
       if (r.speed != null && (!ts || r.speed > ts.kmh)) ts = { kmh: r.speed, date: r.date };
     });
     return {
@@ -597,21 +550,14 @@
     };
   }
 
-  // 有氧的 PR 定義按動作走:跑步追配速,健身車追消耗。器材不同,「進步」的定義就不同——
-  // 健身車的配速只反映機器的距離換算方式,不反映任何訓練品質,擺上去是誤導。
-  // 沒列到的動作走 DEFAULT。要加新器材(划船機、橢圓機)就在這裡多一列,不必動 render。
+  // 有氧 PR 依動作定義,沒列到的走 DEFAULT。HIIT 規則見 hiit-intervals.md
   const CARDIO_PR_DEFAULT = { keys: ["fastestPace", "longestRun", "longestTime"], distLabel: "LONGEST RUN" };
   const CARDIO_PR = {
     Cycling: { keys: ["mostCalories", "longestRun", "longestTime"], distLabel: "LONGEST RIDE" },
-    // HIIT 不追配速也不追距離:那兩個數字是衝刺段與休息段平均出來的,休息走得越慢兩者越難看,
-    // 但那正是間歇該有的樣子,擺上去只會讓「練得越猛、紀錄越差」。也不追最高心率——
-    // 心率是結果不是目標,體能變好之後同樣的衝刺速度心率反而會降,拿它當紀錄等於獎勵沒睡飽。
-    // 追的是衝刺速度:自己設定的、越高越好講得通,而且休息段怎麼走都影響不到它。
-    // 第二格追「有沒有持續」:間歇是固定 1 分衝 2 分休,單次表現能講的已經被第一格講完了。
     HIIT: { keys: ["topSpeed", "longestWeekStreak", "mostCalories"], distLabel: "LONGEST RUN" },
   };
   const cardioPRSpec = (exercise) => CARDIO_PR[exercise] || CARDIO_PR_DEFAULT;
-  // 一張卡的三個面:圖示、主數值、副標。isNew 由 personalRecords 決定,這裡不另算一套規則。
+  // isNew 由 personalRecords 決定,這裡不另算
   const CARDIO_PR_CARD = {
     fastestPace: (pr) => ["⚡", pr.fastestPace ? formatPace(pr.fastestPace.pace) : "—", "FASTEST PACE /km",
       pr.fastestPace ? pr.fastestPace.date + " · " + pr.fastestPace.km + " km" : "no run ≥ " + MIN_PR_KM + " km"],
@@ -623,8 +569,7 @@
       pr.longestTime ? pr.longestTime.date : "—"],
     topSpeed: (pr) => ["🚀", pr.topSpeed ? pr.topSpeed.kmh + " km/h" : "—", "TOP SPEED",
       pr.topSpeed ? pr.topSpeed.date : "no interval speed logged"],
-    // 🔥 在這個 repo 就是 streak 的語言(頁首的 week streak 也是 🔥),所以這一格拿 🔥,
-    // MOST CALORIES 讓出來改用 ⛽(燃料,跟「燒掉多少」對得上)
+    // 🔥 代表 streak,所以 MOST CALORIES 用 ⛽
     longestWeekStreak: (pr) => ["🔥", pr.longestWeekStreak ? pr.longestWeekStreak.weeks + " wk" : "—", "LONGEST STREAK",
       pr.longestWeekStreak ? "through " + pr.longestWeekStreak.endWeek : "—"],
   };
@@ -637,8 +582,7 @@
     return out;
   }
 
-  // PR 榜顯示歷史最長連續週數,不是目前仍延續中的 streak。
-  // 同一週做多次只算一週。平手保留較早達成的那一段,與其他 PR 平手規則一致。
+  // 歷史最長連續週數,同週多次只算一次,平手保留較早的區段
   function longestCardioWeekStreak(runs) {
     const weeks = [...new Set(runs.map((r) => weekStart(r.date)))].sort();
     if (!weeks.length) return null;
@@ -663,7 +607,6 @@
       if (!sets.length) return;
       const maxWeight = Math.max(...sets.map((st) => st.weight));
       const volume = Math.round(sets.reduce((a, st) => a + st.weight * (st.reps || 0), 0));
-      // sets 給 LAST WORKOUT 列組數明細用,其他消費者(PR、趨勢圖)只看 maxWeight / volume
       stats.push({ date: s.date, unit, maxWeight, volume, sets, setCount: sets.length });
     });
     return stats.sort((a, b) => a.date.localeCompare(b.date));
@@ -714,18 +657,15 @@
     return n;
   }
   // ---- 課表:今天表定要做什麼 ----
-  // A/B 照日曆交替,不跟著實際訓練走。某週整週沒練,下一週還是照序輪到 B,
-  // 不會停在原地等補完。這是「不比對訓練紀錄」的必然結果,也是刻意的:
-  // 課表是表定,不是進度。
+  // A/B 依日曆交替,不跟著實際訓練停住
   function cycleFor(dateStr) {
     const n = Math.round((parseDate(weekStart(dateStr)) - parseDate(PROGRAM.anchor.week_start)) / (7 * DAY));
-    // ((n % 2) + 2) % 2 而不是 n % 2:錨點之前的日期 n 是負數,JS 的 % 會給負餘數
+    // 錨點之前 n 為負,JS 的 % 會給負餘數,所以另外取模
     const sameParity = ((n % 2) + 2) % 2 === 0;
     if (sameParity) return PROGRAM.anchor.cycle;
     return PROGRAM.anchor.cycle === "A" ? "B" : "A";
   }
-  // 回傳當天的課表項目,null 代表完全休息。找不到 cycle 或 key 也回 null——
-  // build 已經擋掉缺 key 的情況,這裡只是不讓頁面在異常資料上炸掉。
+  // 當天的課表項目;null 是休息日,異常資料也回 null
   function programFor(dateStr) {
     const week = PROGRAM.cycles[cycleFor(dateStr)];
     if (!week) return null;
@@ -782,8 +722,7 @@
   const TODAY = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   const $ = (id) => document.getElementById(id);
 
-  // 生日帽:只有生日當天顯示。PROFILE_DATA 是 null 代表這個人沒設生日,永遠不顯示。
-  // 用本地時區的 TODAY,人在哪個時區就照那邊的日曆過生日。
+  // 生日帽:本地日期等於生日時顯示
   const PF = window.PROFILE_DATA;
   if (PF && TODAY.slice(5) === PF.birthday) $("bhat").hidden = false;
 
@@ -827,9 +766,7 @@
   }
 
   function renderQuest() {
-    // 整張卡走本頁的藍(--hm3,跟熱力圖同一支),不用全站金色。設在卡片層級,
-    // 課表的部位名與膠囊、Quest 的圓環與進度條就全部跟著同一個值走。
-    // activity 卡本來就是這個做法($("activity").style.setProperty("--tab-c", ...))。
+    // 整張卡用本頁的藍(--hm3),課表與 Quest 共用同一組顏色
     $("quest").style.setProperty("--tab-c", "var(--hm3)");
     $("quest").style.setProperty("--tab-glow", "rgba(92, 208, 255, .34)");
     $("quest").style.setProperty("--xp-dim", "var(--hm1)");
@@ -852,8 +789,7 @@
         '<div class="xp" style="margin-top:7px"><i style="width:' + (q.questPct * 100).toFixed(1) + '%"></i></div>' +
       "</div>";
 
-    // 沒有課表時只有 Quest 一件事,title 就只掛 WEEKLY QUEST,本週日期範圍留著。
-    // 課表是加上去的一塊,不是這張卡的前提。
+    // 沒有課表時標題只有 WEEKLY QUEST 與本週日期範圍
     if (!PROGRAM) {
       $("quest").innerHTML =
         '<div class="pgHead">' +
@@ -866,9 +802,7 @@
       return;
     }
 
-    // 有課表時卡片裝兩件事,title 一次講完。QUEST 的本週日期範圍捨棄只留 DAYS LEFT:
-    // 週的起訖日對「本週還剩幾天湊滿三種」沒有決策價值,DAYS LEFT 已經完整回答了。
-    // 今天的日期改放左欄課表的上方,離它描述的內容最近。
+    // 有課表時標題合併,只留 DAYS LEFT;今天日期放在課表上方
     const d = parseDate(TODAY);
     const p = programFor(TODAY);
     const isRest = !p;
@@ -916,13 +850,12 @@
     "</div>";
   }
 
-  // LAST WORKOUT:選中動作的最近一次。cardio 與 strength 的主數值不同,外殼共用。
+  // LAST WORKOUT:選中動作的最近一次
   const WKDAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  // 第三個參數是掛在這個數值底下的漲跌幅,沒有就不掛
+  // 第三個參數是漲跌幅,可省略
   const lwStat = (v, u, d) =>
     '<div><div class="v">' + v + '</div><div class="lbl">' + u + "</div>" + (d || "") + "</div>";
-  // 門檻是為了擋浮點殘渣,不是為了美化。
-  // 持平沿用股市的寫法:橫線 + 0 + 單位,跟漲跌那兩行是同一種語言,不切換成英文句子。
+  // 門檻擋浮點殘差。持平顯示「— 0 單位」,方向只靠 ▲▼ 與顏色
   function lwDelta(v, eps, up, down, flat) {
     if (v == null) return "";
     if (Math.abs(v) < eps) return '<span class="delta flat">' + flat + "</span>";
@@ -933,7 +866,7 @@
     const d = parseDate(last.date);
     const days = Math.round((parseDate(TODAY) - d) / 86400000);
     const ago = days === 0 ? "TODAY" : days === 1 ? "YESTERDAY" : days + " DAYS AGO";
-    // 三段號誌講的是「多久沒練這個動作」,跟練哪個部位無關,所以不套 --tab-c
+    // 距今天數號誌不跟部位色
     const state = days > 14 ? "stale" : days > 7 ? "warn" : "fresh";
     let body;
 
@@ -943,16 +876,13 @@
         const dk = round2(last.km - prev.km);
         const dsec = Math.round((prev.min / prev.km - last.min / last.km) * 60);
         kmBit = lwDelta(dk, 0.01, (v) => "▲ " + v + " km", (v) => "▼ " + v + " km", "— 0.0 km");
-        // 不寫 faster / slower,也不寫正負號:▲▼ 與紅綠已經在講方向,
-        // 而它就掛在配速底下,指涉不會歪
         paceBit = lwDelta(dsec, 1, (v) => "▲ " + v + " sec", (v) => "▼ " + v + " sec", "— 0 sec");
       }
       if (prev && prev.speed != null && last.speed != null) {
         speedBit = lwDelta(round2(last.speed - prev.speed), 0.01,
           (v) => "▲ " + v + " km/h", (v) => "▼ " + v + " km/h", "— 0.0 km/h");
       }
-      // 第三欄看資料決定:有衝刺速度(HIIT)就講衝刺速度,平均配速對間歇沒有意義——
-      // 暖身收操越長平均配速越差,卡片會紅字報一個假的退步。其他有氧照樣講配速。
+      // 有衝刺速度(HIIT)時第三欄顯示衝刺速度,其他有氧顯示配速
       const third = last.speed != null
         ? lwStat(last.speed, "KM / H", speedBit)
         : lwStat(fmtPace(last.min, last.km), "MIN / KM", paceBit);
@@ -961,16 +891,16 @@
         "</div>";
       const extras =
         (last.hr != null ? "<div><b>" + last.hr + "</b><span>BPM</span></div>" : "") +
-        // 最高心率與平均心率是兩欄:HIIT 看的是峰值,Zone 2 看的是平均,不互相代用
+        // 最高與平均心率分開顯示,不互相代用
         (last.maxhr != null ? "<div><b>" + last.maxhr + "</b><span>MAX BPM</span></div>" : "") +
-        // 坡度 0 是有效的實測值,所以看欄位在不在,不要看值真不真
+        // 0 是有效值,用 != null 判斷
         (last.incline != null ? "<div><b>" + last.incline + "</b><span>INCLINE</span></div>" : "") +
-        // 阻力(健身車的檔位)跟坡度同一個層級,一樣 0 也是有效值
+        // 阻力 0 也是有效值
         (last.res != null ? "<div><b>" + last.res + "</b><span>RESISTANCE</span></div>" : "") +
         (last.kcal != null ? "<div><b>" + last.kcal + "</b><span>KCAL</span></div>" : "");
       if (extras) body += '<div class="lwExtra">' + extras + "</div>";
     } else {
-      // 單位跟著資料走:Bench Press 是 lb,其他多半是 kg,標籤不能寫死
+      // 單位跟著資料,不寫死
       const U = (last.unit || "").toUpperCase();
       let wBit = "", volBit = "";
       if (prev) {
@@ -983,14 +913,12 @@
         lwStat(last.maxWeight, "MAX " + U, wBit) + lwStat(last.setCount, "SETS") +
         lwStat(last.volume, "VOLUME " + U, volBit) +
         "</div>";
-      // 組數明細:重訓真正想看的就是「上次推幾公斤幾下」
       body += '<div class="lwSetRow"><div class="dcSets">' +
         (last.sets || []).map((st) => '<span class="dcSet">' + st.weight + last.unit + " × " + st.reps + "</span>").join("") +
         "</div></div>";
     }
 
-    // data-date 讓 body 那個既有的委派接手,開的是熱力圖同一個當日詳情彈窗。
-    // 卡片是 renderContent 每次切 tab 就重建的,自己綁 listener 會一直重複掛。
+    // data-date 交給 body 的委派開當日詳情;卡片每次切 tab 重建,不自己綁 listener
     return '<div class="lw lwCell" id="lastWorkout" data-date="' + last.date + '" style="flex:0.9">' +
       '<div class="lwHead"><div class="tlSub">LAST WORKOUT</div>' +
         '<span class="lbl lwAgo ' + state + '">' + ago + "</span></div>" +
@@ -1004,8 +932,7 @@
   function renderContent() {
     const isCardio = curPart === "Cardio";
     $("prHeading").textContent = "🏆 PERSONAL RECORDS";
-    // 三個子區塊收進同一張卡之後,部位色設在卡片上就夠,不用逐一設。
-    // tab 按鈕各自帶 inline 的 --tab-c,不受這裡影響。
+    // 部位色設在卡片上一次;tab 按鈕各自帶 inline 值
     $("trainingLog").style.setProperty("--tab-c", TAB_COLOR[curPart]);
     $("trainingLog").style.setProperty("--tab-glow", TAB_GLOW28[curPart]);
 
@@ -1017,8 +944,7 @@
       $("prBoard").innerHTML =
         prCards.map(([k, c]) => prCard(pr.isNew[k], c[0], c[1], c[2], c[3])).join("");
 
-      // 破紀錄標籤直接取 personalRecords 的 isNew,不另外算一套規則。
-      // 圖示也跟著同一份定義走,不然 Cycling 會掛出配速的 ⚡。
+      // 破紀錄標籤與圖示都取自 personalRecords 的定義
       const cardioTags = prCards
         .filter(([k]) => pr.isNew[k])
         .map(([, c]) => '<span class="lwPR">' + c[0] + " NEW PR</span>")
@@ -1059,12 +985,9 @@
         (weightPR && weightPR.isNew ? '<span class="lwPR">🏋️ NEW PR</span>' : "") +
         (volumePR && volumePR.isNew ? '<span class="lwPR">💪 NEW PR</span>' : "");
       const lwHTML = lastWorkoutCard(stats[stats.length - 1], stats[stats.length - 2], false, strengthTags);
-      // max-width 拿掉,兩個 tab 的 flex 比一致(2.3 : 0.9),切換動作時右邊那張卡不會跳寬度。
-      // 代價是折線圖的 SVG 等比放大(viewBox + width:100%),高度跟著長。
+      // cardio 與 strength 的 flex 比一致(2.3 : 0.9),切換時右欄不跳寬度
       $("trendRow").innerHTML =
         '<div class="chartCell" id="weightTrendCard" style="flex:2.3">' +
-          // 大寫跟旁邊的 WEEKLY DISTANCE、LAST WORKOUT、PERSONAL RECORDS 對齊,
-          // 這一個原本是混合大小寫,收進同一張卡後就顯得突出
           '<div class="tlSub">' + (curExercise || "").toUpperCase() + " TREND</div>" +
           '<div class="lbl" style="margin:2px 0 8px">LAST ' + points.length + " SESSION" + (points.length === 1 ? "" : "S") + "</div>" +
         "</div>" + lwHTML;
@@ -1146,7 +1069,7 @@
     $("totals").textContent = "No data.";
   }
 
-  // 提示框:滑鼠 hover 即時跟著移動;觸控裝置沒有 hover,改成點一下顯示、再點別處收起
+  // 提示框:滑鼠 hover 顯示;觸控裝置點一下顯示、點別處收起
   const tip = $("tip");
   if (tip) {
     let tipEl = null;
@@ -1164,13 +1087,13 @@
     document.addEventListener("click", (e) => {
       const el = e.target.closest && e.target.closest("[data-tip]");
       if (!el) { hideTip(); return; }
-      if (el.hasAttribute("data-date")) { hideTip(); return; }  // 有紀錄的格子交給詳情小卡
+      if (el.hasAttribute("data-date")) { hideTip(); return; }  // 有紀錄的格子改開詳情彈窗
       if (el === tipEl) { hideTip(); return; }
       showTip(el, e.clientX, e.clientY);
     });
   }
 
-  // 熱力圖某日詳情小卡:點有紀錄的格子跳出當日總覽,後方頁面模糊
+  // 當日詳情彈窗
   function fmtPace(min, km) {
     if (!(km > 0) || !(min > 0)) return "—";
     const p = min / km, mm = Math.floor(p), ss = Math.round((p - mm) * 60);
@@ -1212,7 +1135,7 @@
           (c.work_min != null ? "<div><b>" + c.work_min + "</b><span>WORK MIN</span></div>" : "") +
           (c.rest_speed_kmh != null ? "<div><b>" + c.rest_speed_kmh + "</b><span>REST KM/H</span></div>" : "") +
           (c.rounds != null ? "<div><b>" + c.rounds + "</b><span>ROUNDS</span></div>" : "") +
-          // 坡度 0 是有效的實測值,所以看欄位在不在,不要看值真不真
+          // 0 是有效值,用 != null 判斷
           (c.incline_level != null ? "<div><b>" + c.incline_level + "</b><span>INCLINE</span></div>" : "") +
           (c.resistance_level != null ? "<div><b>" + c.resistance_level + "</b><span>RESISTANCE</span></div>" : "") +
           (c.calories_kcal != null ? "<div><b>" + c.calories_kcal + "</b><span>KCAL</span></div>" : "") +
@@ -1239,21 +1162,12 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeBox(); closeDayModal(); } });
 })();
 </script>
-<script id="freshness">
-// 頁面加到 iOS 主畫面之後,手機會把整份頁面存在本機,之後打開捷徑是顯示存的那一份,
-// 不會回來拿新的——所以資料更新、頁面重新部署了,手機看到的還是舊畫面。這段負責讓它更新。
-//
-// 做法:build 會把 BUILD_ID(整份頁面內容的 hash)寫進上面的標記區塊。切回 app 時去伺服器
-// 拿一份新的,只比對 BUILD_ID。不一樣就代表有新版,重載。
-//
-// fetch 用 cache:"reload" 而不是 "no-store":兩者都會跳過快取去拿,但只有 "reload" 會把
-// 拿到的結果寫回快取。少了這一步,接下來的 location.reload() 又會從快取拿到舊頁面,
-// 於是永遠重載不完。
-//
-// 三個頁面(dashboard-captain / dashboard-monkey / wallet-monkey)各有一份一模一樣的複本。
-// 這裡沒有任何規則、只有機制,所以不走 build 複製 METRICS 那條路。
+<script id="freshness">/*FRESHNESS_START*/
+// 頁面端程式,由 build_dashboard.js 注入每一頁的 FRESHNESS 標記區塊。
+// 加到 iOS 主畫面的頁面會一直顯示本機存的舊版。這段在開啟與切回前景時抓線上版本,
+// BUILD_ID 不同就重載。cache:"reload" 會把新頁面寫回快取,reload 才拿得到新版。
 (function () {
-  var MIN_GAP_MS = 30000;              // 頻繁切換 app 時不要每次都打
+  var MIN_GAP_MS = 30000;
   var SEEN_KEY = "freshness-seen";
   var last = 0;
   var busy = false;
@@ -1271,8 +1185,7 @@
         if (!text) return;
         var m = text.match(/\/\*BUILD_ID_START\*\/window\.BUILD_ID="([0-9a-f]+)"/);
         if (!m || m[1] === window.BUILD_ID) return;
-        // 同一個新版本只重載一次。萬一重載後拿到的還是舊頁面(CDN 還沒更新完),
-        // 沒有這道保險就會變成無限重載。
+        // 同一版本只重載一次,避免 CDN 尚未更新時無限重載
         try {
           if (sessionStorage.getItem(SEEN_KEY) === m[1]) return;
           sessionStorage.setItem(SEEN_KEY, m[1]);
@@ -1285,11 +1198,10 @@
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") check();
   });
-  // 從主畫面捷徑切回來時,iOS 有時只送 pageshow(頁面是從 bfcache 復原的)。
+  // iOS 從主畫面切回時有時只送 pageshow(bfcache 復原)
   window.addEventListener("pageshow", function (e) { if (e.persisted) check(); });
-  // 開啟當下也檢查一次:這一次打開看到的,本來就可能是快取裡的舊頁面。
   check();
 })();
-</script>
+/*FRESHNESS_END*/</script>
 </body>
 </html>
