@@ -78,13 +78,6 @@ function loadMetrics(why) {
   return metricsCache;
 }
 
-// 本地時區的今天。睡眠紀錄的「date 不能晚於今天」用它判斷。
-const now = new Date();
-const todayStr =
-  now.getFullYear() + "-" +
-  String(now.getMonth() + 1).padStart(2, "0") + "-" +
-  String(now.getDate()).padStart(2, "0");
-
 // 炸雞券的使用紀錄(目前只有 Monkey 的頁面有 REWARDS 標記區塊)。
 // 券本身不存——由訓練資料推導。達標規則只有一份、在頁面的 metrics 區塊裡,
 // 這裡把那個區塊抽出來跑,而不是在腳本裡重寫一次判定,否則改門檻時規則會偷偷分岔。
@@ -133,51 +126,8 @@ if (rewardsRe.test(html)) {
   couponSummary = { available: result.available, used: result.used };
 }
 
-// 睡眠與用藥紀錄(目前只有 Monkey 的頁面有 SLEEP 標記區塊)。一晚一檔,放在
-// sleep/ 子資料夾——上面掃訓練紀錄的 readdirSync 不遞迴,所以不會被誤抓,理由跟
-// rewards/ 完全一樣。
-//
-// 減藥計畫不在這裡,也不在任何地方:它隨睡眠狀況變動,存了就會跟實際脫節。
-// 資料層只有事實。
-const sleepRe = /\/\*SLEEP_DATA_START\*\/[\s\S]*?\/\*SLEEP_DATA_END\*\//;
-const sleepDir = path.join(dir, "sleep");
-const sleepFiles = fs.existsSync(sleepDir)
-  ? fs.readdirSync(sleepDir).filter((f) => f.endsWith(".json")).sort()
-  : [];
-let nights = [];
-
-if (!sleepRe.test(html) && sleepFiles.length) {
-  console.error("[!] " + sleepDir + " 有資料,但 " + path.basename(dashPath) + " 沒有 SLEEP 標記區塊,資料會被無聲忽略");
-  process.exit(1);
-}
-
-if (sleepRe.test(html)) {
-  const entries = sleepFiles.map((f) => ({
-    file: f,
-    data: JSON.parse(fs.readFileSync(path.join(sleepDir, f), "utf8")),
-  }));
-
-  // 必填缺一不可(見 CLAUDE.md)。缺就 exit 1,連帶讓部署失敗。
-  // 注意這裡「不」檢查有沒有漏記某幾晚——漏記是集章卡上的空格,是要被看見的事實,
-  // 不是要被擋下的錯誤。
-  const problems = loadMetrics("SLEEP").validateNights(entries, todayStr);
-  if (problems.length) {
-    console.error(
-      "[!] " + person + " 的睡眠紀錄不完整,中止 build:\n  " +
-        problems.map((p) => p.file + ":" + p.reason).join("\n  ")
-    );
-    process.exit(1);
-  }
-
-  nights = entries.map((e) => e.data).sort((a, b) => a.date.localeCompare(b.date));
-  html = html.replace(
-    sleepRe,
-    "/*SLEEP_DATA_START*/window.SLEEP_DATA=" + JSON.stringify({ nights: nights }) + ";/*SLEEP_DATA_END*/"
-  );
-}
-
 // 課表(目前只有 Captain 的頁面有 PROGRAM 標記區塊)。一份檔,放在 program/ 子資料夾——
-// 理由跟 rewards/、sleep/ 完全一樣:上面掃訓練紀錄的 readdirSync 不遞迴。
+// 理由跟 rewards/ 完全一樣:上面掃訓練紀錄的 readdirSync 不遞迴。
 //
 // 這裡只驗結構,不驗動作名稱。動作名稱是自由顯示文字:Leg Curl 還沒被練過、單位要看
 // 器材才知道,拿 EXERCISE_PART 去驗會直接擋死 build,而把它加進對照表等於偷偷開了
@@ -258,7 +208,7 @@ if (programRe.test(html)) {
 }
 
 // 生日(兩人的頁面都有 PROFILE 標記區塊)。一份檔,放在 profile/ 子資料夾——理由跟 rewards/、
-// sleep/、program/ 完全一樣:上面掃訓練紀錄的 readdirSync 不遞迴。
+// program/ 完全一樣:上面掃訓練紀錄的 readdirSync 不遞迴。
 //
 // 只存月日,不存出生年:repo 是 public,而且沒有任何地方用得到年份。
 //
@@ -366,7 +316,7 @@ if (fs.existsSync(walletPath)) {
     }
     wallet = wallet.replace(pattern, replacement);
   });
-  // 票券夾自己算一份指紋,不是複製 dashboard 的:兩頁的內容不一樣(票券夾沒有睡眠、
+  // 票券夾自己算一份指紋,不是複製 dashboard 的:兩頁的內容不一樣(票券夾沒有生日資料、
   // 沒有課表),共用一個值會讓票券夾在自己完全沒變的時候也被重載。
   wallet = stampBuildId(wallet, path.basename(walletPath));
   fs.writeFileSync(walletPath, wallet, "utf8");
@@ -378,7 +328,6 @@ console.log(
     person,
     sessions: sessions.length,
     coupons: couponSummary,
-    nights: nights.length,
     program: program ? program.anchor : null,
     birthday: profile ? profile.birthday : null,
     injectedInto,

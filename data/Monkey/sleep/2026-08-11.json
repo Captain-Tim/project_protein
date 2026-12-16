@@ -1,9 +1,0 @@
-{
-  "date": "2026-08-11",
-  "medication": { "taken": false },
-  "bedtime": "00:30",
-  "wake_time": "07:30",
-  "quality": 4,
-  "morning": "clear",
-  "note": "Fell asleep quickly without medication."
-}

@@ -19,7 +19,6 @@
     --accent: #c9f24d; --accent-dim: #7fae35;
     --person: #ff3b3b;
     --streak: #ffb648; --streak-bg: #1a1408; --streak-border: #4a3a12;
-    --star: #ffc93c; --star-off: #4a4d55;               /* 睡眠品質星等:實星黃、空星壓暗 */
     --pos: #34d399; --neg: #f87171;                     /* 漲跌:▲ 進步=綠、▼ 退步=紅 */
     --hm0: #17191c; --hm1: #2f4419; --hm2: #5f8a26; --hm3: #c9f24d;
   }
@@ -126,7 +125,7 @@
   .streak.zero .n { color: var(--muted); }
   .streak.zero .flame { filter: grayscale(1); opacity: .45; }
 
-  /* 卡片外的區塊標題,字級與卡片裡的標題(ACTIVITY、SLEEP)同一套 */
+  /* 卡片外的區塊標題,字級與卡片裡的標題(ACTIVITY)同一套 */
   /* TRAINING LOG 卡:PR 榜、WEEKLY DISTANCE 與 LAST WORKOUT 都是它的子區塊。
      子區塊刻意不再是卡片——卡中卡會出現兩種深度的盒子並排,很吵。改用細線分段。
      唯一保留邊框的內層是 .pr 統計磚:NEW 的流動光弧畫在邊框上,沒有邊框就沒有它。 */
@@ -311,33 +310,6 @@
     padding: 5px 9px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
   [data-tip] { cursor: pointer; }
 
-  /* 集章卡:一晚一格,最右是昨晚。三態——蓋章(吃了)/ 空心點(沒吃)/ 虛線框(沒記錄)。
-     沒記錄刻意畫成空格而不是第三種顏色,缺口要看起來像缺口。 */
-  .stamps { display: flex; flex-wrap: wrap; gap: 8px; }
-  .stamp { width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto; cursor: pointer;
-    position: relative; display: flex; align-items: center; justify-content: center;
-    font-size: 15px; line-height: 1;
-    border: 1px solid var(--border); background: #17191c; transition: transform .12s, border-color .12s; }
-  .stamp:hover { transform: translateY(-2px); border-color: var(--accent-dim); }
-  .stamp.taken { background: var(--streak-bg); border-color: var(--streak-border); }
-  /* 沒吃 = 同一顆膠囊灰掉再打紅叉。跟「沒記錄」的空格一眼分得開:
-     一個是「有這回事,但沒吃」,一個是「不知道」。 */
-  .stamp.skipped .pill { opacity: .45; filter: grayscale(.75); }
-  .stamp.skipped::after { content: "✕"; position: absolute; right: 2px; bottom: 1px;
-    color: var(--neg); font-weight: 800; font-size: 12px; line-height: 1;
-    text-shadow: 0 0 3px #000, 0 0 3px #000; }
-  .stamp.none { background: transparent; border-style: dashed; border-color: #2b2e34; }
-  /* 亮邊標的是「底下那行正在講哪一晚」,所以跟著滑鼠走,沒滑就回到昨晚 */
-  .stamp.sel { box-shadow: 0 0 0 2px var(--accent-dim); }
-  /* 星等要蓋掉繼承來的顏色(.lbl 的灰、.dcMeta b 的萊姆綠),所以自己帶 color */
-  .stars { color: var(--star); letter-spacing: 1.5px; }
-  .stars .off { color: var(--star-off); }
-  /* 彈窗裡 .dcMeta span 的 specificity 比 .stars 高,會把顏色跟字級一起吃掉。
-     這條是為了搶回來,不是重複——刪掉星星就會變回灰色的 10px。 */
-  .dcMeta .stars { color: var(--star); font-size: inherit; }
-  .stampFoot { margin-top: 12px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .stampFoot .v { font-family: Consolas, ui-monospace, monospace; font-weight: 800; font-size: 15px; }
-
   @media (max-width: 640px) {
     .wrap { padding: 12px 12px 48px; }
     header.hero { --ava: 52px; gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
@@ -421,8 +393,6 @@
 
   <div class="card" id="activity" style="margin-top:12px"></div>
 
-  <div class="card" id="sleep" style="display:none;margin-top:12px"></div>
-
   <div id="dataErrors"></div>
 </div>
 
@@ -439,9 +409,8 @@
 /* 資料由 build 腳本注入此標記區塊,請勿手改 START/END 之間(目前為樣本資料) */
 /*WORKOUT_DATA_START*/window.WORKOUT_DATA={"sessions":[{"date":"2026-07-07","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30,"distance_km":3.1}],"note":null},{"date":"2026-07-12","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30,"distance_km":3,"avg_hr_bpm":140}],"note":null},{"date":"2026-07-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":45,"distance_km":4.65}],"note":null},{"date":"2026-07-28","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":47.6,"distance_km":3.95}],"note":null},{"date":"2026-07-31","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":31.3,"distance_km":3,"incline_level":1,"calories_kcal":196}],"note":null},{"date":"2026-08-01","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":51.8,"distance_km":5.15,"incline_level":3,"avg_hr_bpm":140,"calories_kcal":330}],"note":null},{"date":"2026-08-12","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":51.3,"distance_km":5.04,"incline_level":2,"avg_hr_bpm":145,"calories_kcal":292}],"note":null},{"date":"2026-08-14","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.6,"distance_km":5.04,"incline_level":2,"avg_hr_bpm":145,"calories_kcal":301}],"note":null},{"date":"2026-08-16","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":51.8,"distance_km":5.26,"incline_level":2,"avg_hr_bpm":145,"calories_kcal":299}],"note":null},{"date":"2026-08-22","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.4,"distance_km":4.73,"incline_level":2,"avg_hr_bpm":140,"calories_kcal":277}],"note":null},{"date":"2026-08-29","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.8,"distance_km":5.18,"incline_level":1,"avg_hr_bpm":140,"calories_kcal":267}],"note":null},{"date":"2026-08-30","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":50.1,"distance_km":4.97,"incline_level":1,"avg_hr_bpm":140,"calories_kcal":257}],"note":null},{"date":"2026-09-05","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":40.3,"distance_km":3.76,"incline_level":4,"avg_hr_bpm":143,"calories_kcal":266}],"note":null},{"date":"2026-09-16","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":31.8,"distance_km":3.29,"incline_level":4,"avg_hr_bpm":150,"calories_kcal":228}],"note":null},{"date":"2026-09-19","type":"Cardio","strength":[],"cardio":[{"exercise":"Zone 2","duration_min":34.6,"distance_km":3.46,"incline_level":4,"avg_hr_bpm":145,"calories_kcal":196}],"note":null},{"date":"2026-10-18","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":46.1,"distance_km":4.04,"incline_level":5,"avg_hr_bpm":150,"calories_kcal":315}],"note":null},{"date":"2026-11-21","type":"Cardio","strength":[],"cardio":[{"exercise":"Running","duration_min":30.4,"distance_km":2.16,"incline_level":8,"avg_hr_bpm":162,"max_hr_bpm":175,"calories_kcal":199}],"note":null}]};/*WORKOUT_DATA_END*/
 /*REWARDS_DATA_START*/window.REWARDS_DATA={"redemptions":[{"id":"special:2026-08-01-launch","used_on":"2026-08-07","note":"大四喜炸雞"},{"id":"quest:2026-08-10","used_on":"2026-08-20","note":"寶島八號雞排"}],"grants":[{"id":"special:2026-08-01-launch","granted_on":"2026-08-01","reason":"炸雞系統上線 & 本週完成 3 次訓練"}]};/*REWARDS_DATA_END*/
-/*SLEEP_DATA_START*/window.SLEEP_DATA={"nights":[{"date":"2026-08-04","medication":{"taken":false},"bedtime":"02:00","wake_time":"09:30","quality":1,"morning":"groggy","note":null},{"date":"2026-08-05","medication":{"taken":true},"bedtime":"01:30","wake_time":"10:00","quality":3,"morning":"groggy","note":null},{"date":"2026-08-06","medication":{"taken":true},"bedtime":"01:00","wake_time":"09:30","quality":2,"morning":"groggy","note":"Took about 3 hours to fall asleep (around 04:00)."},{"date":"2026-08-07","medication":{"taken":false},"bedtime":"02:00","wake_time":"11:30","quality":3,"morning":"clear","note":"Took about 1.5 hours to fall asleep (around 03:30). No medication."},{"date":"2026-08-08","medication":{"taken":true},"bedtime":"01:30","wake_time":"12:00","quality":4,"morning":"clear","note":null},{"date":"2026-08-09","medication":{"taken":true},"bedtime":"03:00","wake_time":"09:45","quality":3,"morning":"groggy","note":null},{"date":"2026-08-10","medication":{"taken":true},"bedtime":"01:30","wake_time":"09:30","quality":3,"morning":"clear","note":null},{"date":"2026-08-11","medication":{"taken":false},"bedtime":"00:30","wake_time":"07:30","quality":4,"morning":"clear","note":"Fell asleep quickly without medication."},{"date":"2026-08-12","medication":{"taken":true},"bedtime":"01:30","wake_time":"09:30","quality":4,"morning":"clear","note":null},{"date":"2026-08-13","medication":{"taken":true},"bedtime":"01:30","wake_time":"07:45","quality":3,"morning":"clear","note":null},{"date":"2026-08-14","medication":{"taken":false},"bedtime":"01:30","wake_time":"12:00","quality":3,"morning":"groggy","note":null},{"date":"2026-08-15","medication":{"taken":true},"bedtime":"02:00","wake_time":"10:00","quality":4,"morning":"clear","night_wakes":0,"note":null},{"date":"2026-08-16","medication":{"taken":true},"bedtime":"01:00","wake_time":"09:30","quality":3,"morning":"clear","night_wakes":0,"note":null},{"date":"2026-08-17","medication":{"taken":false},"bedtime":"00:30","wake_time":"13:00","quality":1,"morning":"groggy","night_wakes":1,"note":null},{"date":"2026-08-18","medication":{"taken":true},"bedtime":"01:00","wake_time":"09:30","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-19","medication":{"taken":true},"bedtime":"01:30","wake_time":"10:00","quality":5,"morning":"clear","night_wakes":1,"note":null},{"date":"2026-08-20","medication":{"taken":true},"bedtime":"01:30","wake_time":"13:00","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-21","medication":{"taken":true},"bedtime":"02:00","wake_time":"10:00","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-22","medication":{"taken":true},"bedtime":"02:00","wake_time":"13:00","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-23","medication":{"taken":true},"bedtime":"02:00","wake_time":"13:30","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-24","medication":{"taken":true},"bedtime":"01:30","wake_time":"14:00","quality":3,"morning":"normal","night_wakes":1,"note":null},{"date":"2026-08-25","medication":{"taken":true},"bedtime":"01:30","wake_time":"08:10","quality":3,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-26","medication":{"taken":true},"bedtime":"00:30","wake_time":"13:00","quality":5,"morning":"clear","note":null},{"date":"2026-08-27","medication":{"taken":true},"bedtime":"01:30","wake_time":"09:30","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-28","medication":{"taken":true},"bedtime":"01:00","wake_time":"10:10","quality":3,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-08-29","medication":{"taken":false},"bedtime":"02:00","wake_time":"13:00","quality":2,"morning":"groggy","night_wakes":1,"note":null},{"date":"2026-08-30","medication":{"taken":false},"bedtime":"02:00","wake_time":"14:00","quality":2,"morning":"groggy","night_wakes":0,"note":"凌晨 2 點上床後睡不著，早上 8 點才入睡"},{"date":"2026-08-31","medication":{"taken":false},"bedtime":"00:30","wake_time":"13:40","quality":2,"morning":"groggy","night_wakes":1,"note":"凌晨 3 點醒來後，早上 7 點才再度入睡"},{"date":"2026-09-01","medication":{"taken":false},"bedtime":"03:40","wake_time":"13:50","quality":2,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-02","medication":{"taken":false},"bedtime":"01:00","wake_time":"10:30","quality":3,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-03","medication":{"taken":false},"bedtime":"01:00","wake_time":"13:00","quality":2,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-04","medication":{"taken":false},"bedtime":"02:00","wake_time":"08:00","quality":4,"morning":"groggy","night_wakes":0,"note":null},{"date":"2026-09-05","medication":{"taken":false},"bedtime":"03:00","wake_time":"12:00","quality":3,"morning":"groggy","night_wakes":1,"note":null},{"date":"2026-09-06","medication":{"taken":false},"bedtime":"03:00","wake_time":"13:40","quality":3,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-07","medication":{"taken":false},"bedtime":"04:00","wake_time":"09:30","quality":2,"morning":"groggy","night_wakes":0,"note":null},{"date":"2026-09-08","medication":{"taken":false},"bedtime":"02:00","wake_time":"14:00","quality":3,"morning":"normal","night_wakes":2,"note":null},{"date":"2026-09-09","medication":{"taken":false},"bedtime":"05:00","wake_time":"13:50","quality":2,"morning":"normal","night_wakes":1,"note":null},{"date":"2026-09-10","medication":{"taken":false},"bedtime":"03:00","wake_time":"08:00","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-11","medication":{"taken":false},"bedtime":"04:00","wake_time":"09:30","quality":3,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-12","medication":{"taken":false},"bedtime":"03:00","wake_time":"13:00","quality":3,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-13","medication":{"taken":false},"bedtime":"01:45","wake_time":"10:00","quality":4,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-14","medication":{"taken":false},"bedtime":"01:00","wake_time":"10:00","quality":2,"morning":"normal","night_wakes":0,"note":null},{"date":"2026-09-15","medication":{"taken":false},"bedtime":"01:00","wake_time":"08:30","quality":2,"morning":"normal","night_wakes":1,"note":null},{"date":"2026-09-16","medication":{"taken":false},"bedtime":"03:00","wake_time":"09:30","quality":3,"morning":"groggy","night_wakes":0,"note":null},{"date":"2026-09-17","medication":{"taken":false},"bedtime":"03:00","wake_time":"09:30","quality":3,"morning":"normal","night_wakes":0,"note":null}]};/*SLEEP_DATA_END*/
 /*PROFILE_DATA_START*/window.PROFILE_DATA={"birthday":"08-14"};/*PROFILE_DATA_END*/
-/*BUILD_ID_START*/window.BUILD_ID="91e0dbe35091";/*BUILD_ID_END*/
+/*BUILD_ID_START*/window.BUILD_ID="f4b8e5b1a765";/*BUILD_ID_END*/
 </script>
 
 <script id="metrics">
@@ -815,124 +784,6 @@
     return out;
   }
 
-  // ---- 睡眠與用藥 -----------------------------------------------------------
-  // 一晚一檔的事實紀錄:那晚吃沒吃、躺床區間、主觀品質。
-  // 減藥計畫「不存」(它隨睡眠狀況變動,存了就會腐化),所以這裡沒有任何
-  // 「今晚該不該吃」的判定——集章卡只講發生過的事,不講計畫。
-  const STAMP_NIGHTS = 14;
-
-  // 早上起來的狀態,三階,由差到好。彈窗直接把值轉大寫顯示。
-  const MORNING_STATES = ["groggy", "normal", "clear"];
-
-  const isDateStr = (s) =>
-    typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && toStr(toDate(s)) === s;
-
-  // "HH:MM" -> 當日分鐘數。格式不合回 null,由呼叫端決定怎麼處理。
-  function parseClock(s) {
-    const m = typeof s === "string" && s.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  }
-
-  // 躺床時數。wake <= bed 視為跨過午夜。
-  // 這是睡眠長度的近似而已:入睡花了多久沒有記錄,所以它一定略高於真正睡著的
-  // 時數——頁面上不要叫它「睡眠時數」。
-  function timeInBed(night) {
-    const bed = parseClock(night && night.bedtime);
-    const wake = parseClock(night && night.wake_time);
-    if (bed == null || wake == null) return null;
-    return ((wake <= bed ? wake + 1440 : wake) - bed) / 60;
-  }
-
-  function formatHours(h) {
-    if (typeof h !== "number" || !isFinite(h) || h < 0) return "—";
-    const total = Math.round(h * 60);
-    return Math.floor(total / 60) + "h" + String(total % 60).padStart(2, "0");
-  }
-
-  const nightsByDate = (nights) => {
-    const m = new Map();
-    (nights || []).forEach((n) => { if (n && isDateStr(n.date)) m.set(n.date, n); });
-    return m;
-  };
-
-  const nightOn = (nights, dateStr) => nightsByDate(nights).get(dateStr) || null;
-
-  // 集章卡:從「開始記錄那晚」畫到昨晚,最多 count 格。
-  //
-  // 今晚不佔格子。那筆要明天早上醒來才填得完(躺床時數、品質、昏沉都得睡完才
-  // 知道),擺一格在那裡永遠是空的,「沒記錄」這個訊號就沒意義了。
-  //
-  // 開始記錄之前的日子也不畫。那時候還沒有這套東西,畫出來會長得跟漏記一模一樣
-  // ——而範圍內的空格是真的漏記、是要被看見的訊號,不能被這種假空格稀釋。
-  function sleepStamps(nights, todayStr, count) {
-    const n = count || STAMP_NIGHTS;
-    const byDate = nightsByDate(nights);
-    if (!byDate.size) return [];
-    const earliest = [...byDate.keys()].sort()[0];
-    const yesterday = addDays(todayStr, -1);
-    let cursor = addDays(todayStr, -n);
-    if (cursor < earliest) cursor = earliest;
-    const out = [];
-    while (cursor <= yesterday) {
-      const rec = byDate.get(cursor) || null;
-      out.push({
-        date: cursor,
-        state: !rec ? "none" : rec.medication && rec.medication.taken ? "taken" : "skipped",
-        night: rec,
-      });
-      cursor = addDays(cursor, 1);
-    }
-    return out;
-  }
-
-  // 卡片底部那一行。沒記錄回 null,頁面顯示「還沒記」。
-  const lastNight = (nights, todayStr) => nightOn(nights, addDays(todayStr, -1));
-
-  // 睡眠紀錄的驗證。壞資料不能入庫:必填缺一不可,格式不對就報錯。
-  // 回傳 problems 陣列(空 = 沒問題),由 build 決定要不要 exit 1。
-  //
-  // 「有沒有漏記」刻意不在這裡檢查。漏記是要被看見的事實,不是要被擋下的錯誤
-  // ——漏兩晚就讓 build 掛掉,只會逼人去編假資料填洞。缺的那晚在集章卡上就是
-  // 一個空格,自己會說話。
-  function validateNights(entries, todayStr) {
-    const problems = [];
-    const seen = new Set();
-    const isInt = (v) => typeof v === "number" && isFinite(v) && Math.floor(v) === v;
-    (entries || []).forEach((e) => {
-      const file = (e && e.file) || "(unknown file)";
-      const n = e && e.data;
-      const add = (reason) => problems.push({ file: file, reason: reason });
-      if (!n || typeof n !== "object" || Array.isArray(n)) { add("內容不是一個物件"); return; }
-
-      const named = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(String(file).replace(/^.*[\\/]/, ""));
-      if (!named || !isDateStr(named[1])) add("檔名不是合法的 YYYY-MM-DD.json");
-
-      if (!isDateStr(n.date)) {
-        add("date 缺漏或不是合法的 YYYY-MM-DD");
-      } else {
-        if (named && named[1] !== n.date) add("檔名日期與 date(" + n.date + ")不一致");
-        if (todayStr && n.date > todayStr) add("date(" + n.date + ")晚於今天");
-        if (seen.has(n.date)) add("date(" + n.date + ")重複");
-        seen.add(n.date);
-      }
-
-      // 那一晚吃了沒是必答題。省略等於允許「我不確定」混進資料裡。
-      const med = n.medication;
-      if (!med || typeof med !== "object" || typeof med.taken !== "boolean") {
-        add("medication.taken 缺漏或不是 true/false");
-      }
-      if (parseClock(n.bedtime) == null) add("bedtime 缺漏或不是 HH:MM");
-      if (parseClock(n.wake_time) == null) add("wake_time 缺漏或不是 HH:MM");
-      if (!isInt(n.quality) || n.quality < 1 || n.quality > 5) add("quality 必須是 1–5 的整數");
-      if (MORNING_STATES.indexOf(n.morning) < 0) add("morning 缺漏或不是 " + MORNING_STATES.join("/"));
-      if (n.night_wakes != null && (!isInt(n.night_wakes) || n.night_wakes < 0)) {
-        add("night_wakes 必須是 ≥ 0 的整數");
-      }
-      if (n.note != null && typeof n.note !== "string") add("note 必須是字串或 null");
-    });
-    return problems;
-  }
-
   w.MonkeyMetrics = {
     WEEKLY_GOAL: WEEKLY_GOAL,
     REWARD_START_WEEK: REWARD_START_WEEK,
@@ -956,15 +807,6 @@
     personalRecords: personalRecords,
     lastWorkout: lastWorkout,
     prevCardioDay: prevCardioDay,
-    STAMP_NIGHTS: STAMP_NIGHTS,
-    MORNING_STATES: MORNING_STATES,
-    parseClock: parseClock,
-    timeInBed: timeInBed,
-    formatHours: formatHours,
-    nightOn: nightOn,
-    sleepStamps: sleepStamps,
-    lastNight: lastNight,
-    validateNights: validateNights,
   };
 })(typeof window !== "undefined" ? window : this);
 </script>
@@ -1113,7 +955,7 @@
   const WKDAY_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   function renderLastWorkout() {
     // 一筆紀錄都沒有就整張卡不出現,WEEKLY DISTANCE 自動撐滿那一排。
-    // 與 SLEEP 區塊同一個處理:空卡片講一句「還沒有紀錄」對使用者沒有幫助。
+    // 空卡片講一句「還沒有紀錄」對使用者沒有幫助。
     if (!lw) { el("lastWorkout").style.display = "none"; return; }
 
     const days = Math.round(
@@ -1379,97 +1221,6 @@
   // LAST WORKOUT 的渲染在這裡才呼叫:它要用上面的 escHtml 與 fmtPace,
   // escHtml 是 const,在宣告之前呼叫會踩到 TDZ。
   renderLastWorkout();
-
-  // ---- 睡眠集章卡 -----------------------------------------------------------
-  // 一晚一格,最右是昨晚。今晚不畫格子:那筆要明天早上才填得完。
-  const SLEEP = window.SLEEP_DATA || { nights: [] };
-  const WKDAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  const mdOf = (date) => Number(date.slice(5, 7)) + "/" + Number(date.slice(8, 10));
-  const starsHTML = (q) =>
-    '<span class="stars">' + "★".repeat(q) + '<span class="off">' + "☆".repeat(5 - q) + "</span></span>";
-
-  function sleepModalHTML(date) {
-    const n = M.nightOn(SLEEP.nights, date);
-    const d = new Date(date + "T00:00:00");
-    let h = '<div class="dc"><button class="close" data-dc-close aria-label="Close">✕</button>';
-    h += '<div class="dcDate">' + (d.getMonth() + 1) + " / " + d.getDate() + "</div>";
-    h += '<div class="dcWk">' + d.getFullYear() + " · " + WKDAY[d.getDay()] + " NIGHT</div>";
-    if (!n) {
-      h += '<div class="dcSec"><div class="dcSecT">NO RECORD</div>' +
-        '<div class="dcNoteMain">Nothing logged for this night. It can still be filled in.</div></div>';
-      return h + "</div>";
-    }
-    const took = !!(n.medication && n.medication.taken);
-    h += '<div class="dcSec"><div class="dcSecT">' + (took ? "💊 TAKEN" : "NOT TAKEN") + "</div>";
-    h += '<div class="dcMeta">' +
-      "<div><b>" + starsHTML(n.quality) + "</b><span>QUALITY</span></div>" +
-      "<div><b>" + M.formatHours(M.timeInBed(n)) + "</b><span>IN BED</span></div>" +
-      "<div><b>" + n.bedtime + "–" + n.wake_time + "</b><span>BED–WAKE</span></div>" +
-      "<div><b>" + String(n.morning).toUpperCase() + "</b><span>MORNING</span></div>" +
-      (n.night_wakes != null ? "<div><b>" + n.night_wakes + "</b><span>NIGHT WAKES</span></div>" : "") +
-      "</div></div>";
-    if (n.note) h += '<div class="dcSec"><div class="dcSecT">NOTE</div><div class="dcNoteMain">' + escHtml(n.note) + "</div></div>";
-    return h + "</div>";
-  }
-
-  function renderSleep() {
-    const nights = SLEEP.nights || [];
-    const stamps = M.sleepStamps(nights, TODAY);
-    if (!stamps.length) return;                 // 沒有已過去的紀錄就整個 section 不出現
-    const label = { taken: "TAKEN", skipped: "NOT TAKEN", none: "NOT LOGGED" };
-    // 最右那格永遠是昨晚(sleepStamps 畫到昨天為止),也是底部那行的預設內容。
-    const lastDate = stamps[stamps.length - 1].date;
-
-    // 底部那一行:滑到哪一格就講哪一晚。日期是主字——吃沒吃格子的圖示已經講了,
-    // 但「這是哪一天」除了點開彈窗之外沒有別的地方看得到,所以醒目的那個位置給日期。
-    const footHTML = (date) => {
-      const n = M.nightOn(nights, date);
-      const state = n ? (n.medication && n.medication.taken ? "taken" : "skipped") : "none";
-      const d = new Date(date + "T00:00:00");
-      return '<span class="v">' + mdOf(date) + " (" + WKDAY[d.getDay()] + ")</span>" +
-        (date === lastDate ? '<span class="lbl">LAST NIGHT ·</span>' : "") +
-        '<span class="lbl">' + label[state] + "</span>" +
-        (n ? '<span class="lbl">· ' + starsHTML(n.quality) +
-          " · IN BED " + M.formatHours(M.timeInBed(n)) + "</span>" : "");
-    };
-
-    el("sleep").innerHTML =
-      // 標題放在卡片裡、字級與 ACTIVITY 同一套,兩張卡才長得像同一個系統
-      '<b style="font-size:13px;display:block;margin-bottom:12px">SLEEP</b>' +
-      '<div class="stamps">' +
-      stamps.map((s, i) =>
-        '<div class="stamp ' + s.state + (i === stamps.length - 1 ? " sel" : "") + '"' +
-        ' data-night="' + s.date + '">' + (s.state === "none" ? "" : '<span class="pill">💊</span>') + "</div>"
-      ).join("") +
-      "</div>" +
-      '<div class="stampFoot" id="sleepFoot">' + footHTML(lastDate) + "</div>";
-
-    el("sleep").style.display = "";
-
-    // 滑過格子換底部那行,亮邊一起移過去,並停在最後滑過的那格——移開就跳回昨晚的話,
-    // 想回頭看剛剛那晚就得再滑一次。預設是昨晚,手機沒有 hover 就一直是昨晚。
-    // 格子不掛 data-tip:日期與狀態底下那行已經在講了,游標旁再講一次是同一句話說兩遍。
-    const grid = el("sleep").querySelector(".stamps");
-    const foot = el("sleepFoot");
-    const cells = [...grid.querySelectorAll("[data-night]")];
-    const select = (date) => {
-      cells.forEach((c) => c.classList.toggle("sel", c.getAttribute("data-night") === date));
-      foot.innerHTML = footHTML(date);
-    };
-    grid.addEventListener("mouseover", (e) => {
-      const cell = e.target.closest && e.target.closest("[data-night]");
-      if (cell) select(cell.getAttribute("data-night"));
-    });
-
-    el("sleep").addEventListener("click", (e) => {
-      const cell = e.target.closest && e.target.closest("[data-night]");
-      if (!cell || !dayModal) return;
-      dayModal.innerHTML = sleepModalHTML(cell.getAttribute("data-night"));
-      dayModal.classList.add("on");
-      document.body.style.overflow = "hidden";
-    });
-  }
-  renderSleep();
 
   // 頭像放大檢視:點頭像開,點背景/✕/Esc 關
   const box = el("lightbox");

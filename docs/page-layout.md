@@ -55,9 +55,6 @@ LAST WORKOUT 就全部跟著換。這是它跟 Monkey 最根本的差異（Monke
 | WEEKLY QUEST，底部含炸雞券入口 | `#quest` | `monkey-cardio-dashboard.md`、`monkey-fried-chicken-award.md` |
 | TRAINING LOG | `#trainingLog` | 下表 |
 | ACTIVITY 熱力圖 | `#activity` | `monkey-cardio-dashboard.md` |
-| SLEEP 集章卡 | `#sleep` | `monkey-sleep-log.md` |
-
-`#sleep` 在沒有任何已過去的睡眠紀錄時整塊不出現。
 
 `TRAINING LOG` 由上而下（沒有動作 tab，那是 Captain 特有的軸）：
 
@@ -73,5 +70,4 @@ LAST WORKOUT 就全部跟著換。這是它跟 Monkey 最根本的差異（Monke
 | 彈窗 | 觸發 | 頁 | 規則出自 |
 |---|---|---|---|
 | 當日訓練詳情 | 點 ACTIVITY 有紀錄的格子，或點 LAST WORKOUT | 兩頁 | `last-workout.md`、`monkey-cardio-dashboard.md` |
-| 當晚睡眠詳情 | 點 SLEEP 集章卡的格子 | Monkey | `monkey-sleep-log.md` |
 | 頭像原圖 | 點頁首頭像 | 兩頁 | — |

@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # 資料不完整（缺 distance_km / duration_min、睡眠缺必填、幽靈券）會 exit 1。
+      # 資料不完整（缺 distance_km / duration_min、幽靈券）會 exit 1。
       - name: 資料驗證 + 重建頁面
         run: |
           node scripts/build_dashboard.js Captain
