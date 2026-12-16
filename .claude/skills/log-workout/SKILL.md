@@ -187,6 +187,6 @@ HIIT：49.9 分鐘 · 5.64 km
 
 ### Monkey 的炸雞券
 
-寫入前先記下 `node scripts/list_coupons.js Monkey` 列出的可用券 ID。寫入並 build 後再執行一次。若新增的可用券 `earned_on` 正好是本次紀錄日期，回覆時說明這次取得一張炸雞券及目前可用張數。沒有新增就不用提。
+寫入前先記下 `node scripts/list_coupons.js` 列出的可用券 ID。寫入並 build 後再執行一次。若新增的可用券 `earned_on` 正好是本次紀錄日期，回覆時說明這次取得一張炸雞券及目前可用張數。沒有新增就不用提。
 
 使用炸雞券時改用 `.claude/skills/use-coupon/SKILL.md`。

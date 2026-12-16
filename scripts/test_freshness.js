@@ -1,11 +1,6 @@
-// 從三個頁面抽出 <script id="freshness"> 區塊,在 Node 裡用假的瀏覽器環境跑。
-// 零依賴,直接 `node scripts/test_freshness.js`。
+// 在假的瀏覽器環境裡執行 scripts/freshness.js,驗節流、防無限重載與 BUILD_ID 比對。
 //
-// 這段程式負責讓加到 iOS 主畫面的頁面在部署後自己更新。它容易錯的地方有三個:
-// 節流、防無限重載的保險、比對 BUILD_ID 的 regex。三個都在這裡驗。
-//
-// 真瀏覽器的行為(visibilitychange 何時送、cache:"reload" 有沒有真的寫回快取)這裡驗不到,
-// 那是瀏覽器的事;這裡驗的是我們自己寫的判斷。
+//   node scripts/test_freshness.js
 const fs = require("fs");
 const path = require("path");
 const test = require("node:test");
@@ -13,15 +8,7 @@ const assert = require("node:assert/strict");
 
 const root = path.join(__dirname, "..");
 const PAGES = ["dashboard-captain.html", "dashboard-monkey.html", "wallet-monkey.html"];
-
-function freshnessOf(file) {
-  const html = fs.readFileSync(path.join(root, file), "utf8");
-  const m = html.match(/<script id="freshness">([\s\S]*?)<\/script>/);
-  if (!m) throw new Error(file + ' 找不到 <script id="freshness"> 區塊');
-  return m[1];
-}
-
-const CODE = freshnessOf(PAGES[1]);
+const CODE = fs.readFileSync(path.join(__dirname, "freshness.js"), "utf8");
 
 // 假的瀏覽器環境。回傳的 h 讓測試可以觸發事件、看有沒有重載、看發了幾次 fetch。
 function harness(opts) {
@@ -75,13 +62,6 @@ function harness(opts) {
 
 // fetch 的 .then 鏈是 microtask,跑完才看得到結果。
 const settle = () => new Promise((r) => setImmediate(r));
-
-test("三個頁面的 freshness 區塊必須一字不差", () => {
-  const bodies = PAGES.map(freshnessOf);
-  bodies.forEach((b, i) => {
-    assert.equal(b, bodies[0], PAGES[i] + " 的 freshness 區塊跟 " + PAGES[0] + " 不一樣");
-  });
-});
 
 test("三個頁面都有 BUILD_ID 標記,值是 12 位小寫 hex", () => {
   PAGES.forEach((f) => {

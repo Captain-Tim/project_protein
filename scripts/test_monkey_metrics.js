@@ -455,7 +455,7 @@ test("炸雞券:起算週本身算數", () => {
 
 test("炸雞券:使用紀錄把券標成 used,帶 used_on 與 note", () => {
   const c = M.coupons(days(GOAL_WEEK), [
-    { week_start: "2026-08-03", used_on: "2026-08-10", note: "繼光香香雞" },
+    { id: "quest:2026-08-03", used_on: "2026-08-10", note: "繼光香香雞" },
   ]);
   assert.equal(c.coupons[0].status, "used");
   assert.equal(c.coupons[0].used_on, "2026-08-10");
@@ -466,16 +466,16 @@ test("炸雞券:使用紀錄把券標成 used,帶 used_on 與 note", () => {
 });
 
 test("炸雞券:使用紀錄指向沒發過券的週 -> 進 problems,且不吃掉別週的券", () => {
-  const c = M.coupons(days(GOAL_WEEK), [{ week_start: "2026-08-10", used_on: "2026-08-11" }]);
+  const c = M.coupons(days(GOAL_WEEK), [{ id: "quest:2026-08-10", used_on: "2026-08-11" }]);
   assert.equal(c.problems.length, 1);
-  assert.equal(c.problems[0].week_start, "2026-08-10");
+  assert.equal(c.problems[0].id, "quest:2026-08-10");
   assert.equal(c.coupons[0].status, "available");
 });
 
 test("炸雞券:同一張券用兩次 -> 第二筆進 problems,保留第一筆", () => {
   const c = M.coupons(days(GOAL_WEEK), [
-    { week_start: "2026-08-03", used_on: "2026-08-10" },
-    { week_start: "2026-08-03", used_on: "2026-08-11" },
+    { id: "quest:2026-08-03", used_on: "2026-08-10" },
+    { id: "quest:2026-08-03", used_on: "2026-08-11" },
   ]);
   assert.equal(c.used, 1);
   assert.equal(c.coupons[0].used_on, "2026-08-10");
@@ -483,13 +483,13 @@ test("炸雞券:同一張券用兩次 -> 第二筆進 problems,保留第一筆",
 });
 
 test("炸雞券:used_on 早於取得日 -> 進 problems,券維持可用", () => {
-  const c = M.coupons(days(GOAL_WEEK), [{ week_start: "2026-08-03", used_on: "2026-08-05" }]);
+  const c = M.coupons(days(GOAL_WEEK), [{ id: "quest:2026-08-03", used_on: "2026-08-05" }]);
   assert.equal(c.problems.length, 1);
   assert.equal(c.coupons[0].status, "available");
 });
 
-test("炸雞券:缺 week_start 或 used_on 的使用紀錄 -> 進 problems", () => {
-  const c = M.coupons(days(GOAL_WEEK), [{ week_start: "2026-08-03" }, { used_on: "2026-08-10" }]);
+test("炸雞券:缺 id 或 used_on 的使用紀錄 -> 進 problems", () => {
+  const c = M.coupons(days(GOAL_WEEK), [{ id: "quest:2026-08-03" }, { used_on: "2026-08-10" }]);
   assert.equal(c.problems.length, 2);
   assert.equal(c.used, 0);
 });
