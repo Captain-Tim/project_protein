@@ -1,5 +1,6 @@
-// 從 dashboard-monkey.html 抽出 <script id="metrics"> 區塊,在 Node 裡跑,驗證所有指標。
-// 零依賴,直接 `node scripts/test_monkey_metrics.js`。
+// 執行 dashboard-monkey.html 的 metrics 區塊並驗證所有指標。
+//
+//   node scripts/test_monkey_metrics.js
 const fs = require("fs");
 const path = require("path");
 const test = require("node:test");

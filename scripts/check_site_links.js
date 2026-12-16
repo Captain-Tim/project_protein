@@ -1,11 +1,5 @@
-// check_site_links.js — 檢查 _site/ 真的能上線,不是缺一半的網站。
-// 先跑 node scripts/make_site.js,再跑這支。
-//
-// 考兩題:
-//   1. repo 根目錄的頁面有沒有漏進 make_site.js 的 SITE 清單
-//   2. 頁面裡的本地連結(href / src / url())在 _site 裡找不找得到
-//
-// 這兩種壞法本地開起來都完全正常,只有部署後才看得到,所以要擋在 merge 之前。
+// 檢查 _site/:根目錄的頁面都在 SITE 清單裡,頁面的本地連結都找得到檔案。
+// 先跑 make_site.js。
 //
 //   node scripts/check_site_links.js
 const fs = require("fs");
@@ -14,8 +8,7 @@ const { SITE, root, outDir } = require("./make_site.js");
 
 const problems = [];
 
-// --- 第 1 題:根目錄的頁面全都要在 SITE 清單裡 -------------------------------
-// _*.html 是驗證用的暫存頁(見 .gitignore),不算。
+// 根目錄的頁面都要在 SITE 清單裡。_*.html 是驗證用暫存頁,不算。
 const listed = new Set(SITE.map((e) => e.from));
 fs.readdirSync(root)
   .filter((f) => f.endsWith(".html") && !f.startsWith("_"))
@@ -25,7 +18,7 @@ fs.readdirSync(root)
     }
   });
 
-// --- 第 2 題:頁面裡的本地連結在 _site 裡都要存在 ---------------------------
+// 頁面裡的本地連結在 _site 裡都要存在
 if (!fs.existsSync(outDir)) {
   console.error("[!] 找不到 _site/,先跑 node scripts/make_site.js");
   process.exit(1);
