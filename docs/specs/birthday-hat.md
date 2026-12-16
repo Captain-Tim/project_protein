@@ -24,7 +24,7 @@ profile 放在子資料夾，避免被 `data/<人名>/*.json` 的訓練資料掃
 ## 頁面行為
 
 - `scripts/build.js` 驗證資料並注入 `window.PROFILE_DATA`
-- `dashboard-captain.html` 與 `dashboard-monkey.html` 在頁面載入時比較 `TODAY.slice(5)` 與 `birthday`
+- 兩個 dashboard 在頁面載入時呼叫 `src/shared/ui.js` 的 `birthdayHat`，比較 `TODAY.slice(5)` 與 `birthday`
 - `TODAY` 使用瀏覽器本地時區
 - 皇冠是 `aria-hidden` 的純裝飾元素，位於頭像定位容器 `.avaWrap` 內
 - 皇冠尺寸與位移由頁首的 `--ava` 推導，調整桌機或手機頭像尺寸時應一起檢查

@@ -6,6 +6,11 @@ Captain 與 Monkey 各有一個自含、零外部依賴的 HTML dashboard。資�
 結構：`data/` 是資料，`src/` 是頁面原始碼，`node scripts/build.js` 驗證資料並產生 `_site/`。
 `_site/` 不進 git，本機預覽請先 build 再開 `_site/` 裡的頁面。
 
+- `src/shared/`：兩人共用的 CSS 與 JS（日期工具、畫面元件、自動更新）
+- `src/monkey/`：Monkey 的主題與指標規則，dashboard 與 wallet 共用
+- 頁面以 `<link rel="stylesheet">` 與 `<script src>` 引用這些檔案，build 內嵌成單一 HTML
+- 改兩頁都有的元件時改 `src/shared/`，不要在頁面裡另寫一份
+
 技術限制：純 HTML、CSS、vanilla JS 與手寫 SVG，建置腳本使用 Node 18+。不要引入框架、
 圖表函式庫或 Python。
 

@@ -10,13 +10,13 @@
 node scripts/test_monkey_metrics.js
 ```
 
-從 `src/dashboard-monkey.html` 抽出 `<script id="metrics">` 在 Node 執行並斷言。
+在 Node 載入 `src/shared/util.js` 與 `src/monkey/metrics.js` 並斷言。
 streak、配速加權、day-run 合併這些容易寫錯的地方都靠它。
 
 ## JS 語法快檢（不需瀏覽器）
 
 ```bash
-node -e 'const fs=require("fs");const h=fs.readFileSync("_site/dashboard-captain.html","utf8");const a=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).pop();try{new Function(a);console.log("OK")}catch(e){console.log("ERR",e.message)}'
+node -e 'const h=require("fs").readFileSync("_site/dashboard-captain.html","utf8");[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log("ERR script",i,e.message)}});console.log("done")'
 ```
 
 ## 用 headless Chrome 看實際渲染結果

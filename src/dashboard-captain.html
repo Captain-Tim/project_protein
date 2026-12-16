@@ -10,119 +10,22 @@
 <meta name="apple-mobile-web-app-title" content="Captain" />
 <meta name="theme-color" content="#070708" />
 <title>Captain — Tim</title>
+<link rel="stylesheet" href="shared/base.css" />
+<link rel="stylesheet" href="shared/dashboard.css" />
 <style>
-  @property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  /* Captain 特有:主題、課表、部位圓環、動作 tab 與趨勢圖。共用元件在 shared/dashboard.css */
   :root {
     --bg: #070708; --card: #111214; --border: #212328;
     --ink: #e9ecef; --muted: #7f858e; --grid: #2b3038;
     --accent: #e3b73f; --accent-dim: #a8842a;
-    --person: #38bdf8;                                  /* 人物色:取自頭像的冰藍眼睛 */
+    --person: #38bdf8; --person-rgb: 56, 189, 248;      /* 人物色:取自頭像的冰藍眼睛 */
+    --hero-glow: rgba(56, 189, 248, .32);
     --streak-bg: #1a1408; --streak-border: #4a3a12;
     --pos: #34d399; --neg: #f87171;                     /* 漲跌:▲ 進步=綠、▼ 退步=紅 */
     --c-leg: #60a5fa; --c-shoulder: #34d399; --c-chest: #a78bfa; --c-back: #f472b6; --c-cardio: #fbbf24;
     --hm0: #17191c; --hm1: #1f5a78; --hm2: #2ea8dd; --hm3: #5cd0ff;
+    --font: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif; line-height: 1.5;
-  }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; min-width: 0; }
-  .row { display: flex; gap: 12px; }
-  .lbl { font-size: 10px; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; }
-  .num { font-family: Consolas, ui-monospace, monospace; font-weight: 700; }
-  .accent { color: var(--tab-c, var(--accent)); }
-  /* 漲跌差值獨佔一行,放在對應主數值下方 */
-  .delta { display: block; font-size: 10px; margin-top: 5px; }
-  .delta.up { color: var(--pos); }
-  .delta.down { color: var(--neg); }
-  .delta.flat { color: var(--muted); }
-
-  header.hero {
-    --ava: 62px;
-    display: flex; align-items: center; gap: 14px;
-    background: radial-gradient(600px 120px at 8% -30%, rgba(56, 189, 248, .32), transparent), #0d0e10;
-    border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
-  }
-  /* 頭像:光暈脈動,點擊放大。hover 掛在外層,生日帽才會一起放大 */
-  .avaWrap { position: relative; display: inline-block; line-height: 0; flex: 0 0 auto;
-    transition: transform .15s; }
-  .avaWrap:hover { transform: scale(1.06); }
-  .avatar { width: var(--ava); height: var(--ava); border-radius: 50%; display: block; object-fit: cover;
-    border: 2px solid var(--person); cursor: zoom-in;
-    animation: avatarPulse 2.2s ease-in-out infinite; }
-  /* 生日帽:只在生日當天顯示。尺寸與位移由 --ava 推導 */
-  .bhat { position: absolute; left: 0; top: 0;
-    width: calc(var(--ava) * .51); font-size: calc(var(--ava) * .4692);
-    line-height: 1; text-align: center; pointer-events: none;
-    transform-origin: 60% 100%;
-    transform: translateY(calc(var(--ava) * -.30)) rotate(-40deg); }
-  @keyframes avatarPulse {
-    0%, 100% { box-shadow: 0 0 13px rgba(56, 189, 248, .35); }
-    50%      { box-shadow: 0 0 19px rgba(56, 189, 248, .8); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .avatar { animation: none; box-shadow: 0 0 16px rgba(56, 189, 248, .5); }
-  }
-
-  /* 放大檢視 */
-  #lightbox { position: fixed; inset: 0; z-index: 100; display: none;
-    align-items: center; justify-content: center; padding: 24px;
-    background: rgba(4, 4, 5, .88); backdrop-filter: blur(6px); cursor: zoom-out; }
-  #lightbox.on { display: flex; }
-  #lightbox img { max-width: min(90vw, 640px); max-height: 86vh; border-radius: 18px;
-    border: 2px solid var(--person); box-shadow: 0 0 60px rgba(56, 189, 248, .45);
-    animation: lbIn .18s ease-out; }
-  @keyframes lbIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
-  #lightbox .close { position: absolute; top: 18px; right: 22px; font-size: 26px; line-height: 1;
-    color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
-  #lightbox .close:hover { color: var(--ink); }
-
-  /* 當日詳情彈窗 */
-  #dayModal { position: fixed; inset: 0; z-index: 110; display: none;
-    align-items: center; justify-content: center; padding: 20px;
-    background: rgba(4, 4, 5, .72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
-  #dayModal.on { display: flex; }
-  #dayModal .dc { position: relative; width: min(92vw, 430px); max-height: 84vh; overflow-y: auto;
-    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-    padding: 20px 20px 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); animation: lbIn .18s ease-out; }
-  #dayModal .dc .close { position: absolute; top: 12px; right: 14px; font-size: 20px; line-height: 1;
-    color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
-  #dayModal .dc .close:hover { color: var(--ink); }
-  .dcDate { font-family: Consolas, ui-monospace, monospace; font-weight: 800; font-size: 21px; letter-spacing: .5px; }
-  .dcWk { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .dcTypes { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
-  .dcType { font-size: 10px; font-weight: 700; letter-spacing: .6px; padding: 3px 9px; border-radius: 99px;
-    color: var(--accent); border: 1px solid var(--accent-dim); background: rgba(255, 255, 255, .02); }
-  .dcSec { margin-top: 15px; }
-  .dcSecT { font-size: 10px; letter-spacing: 1.1px; color: var(--ink); font-weight: 700; margin-bottom: 6px; }
-  .dcEx { padding: 9px 0; border-top: 1px solid var(--border); }
-  .dcEx:first-of-type { border-top: 0; }
-  .dcExName { font-size: 13px; font-weight: 700; }
-  .dcSets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-  .dcSet { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--ink);
-    padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border); }
-  .dcMeta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 6px; }
-  .dcMeta > div { display: flex; align-items: baseline; gap: 4px; }
-  .dcMeta b { font-family: Consolas, ui-monospace, monospace; color: var(--accent); font-weight: 800; font-size: 15px; }
-  .dcMeta span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
-  .dcNote { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.55; white-space: pre-wrap; }
-  .dcNoteMain { font-size: 12px; color: var(--ink); margin-top: 6px; line-height: 1.6; white-space: pre-wrap; }
-  .hmGrid i[data-date] { cursor: pointer; }
-  .hmGrid i[data-date]:hover { outline: 1.5px solid var(--hm3); outline-offset: 1px; }
-
-  header.hero h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: .5px; }
-  header.hero h1 i { color: var(--person); font-style: normal; }
-  .streak { margin-left: auto; display: flex; align-items: center; gap: 8px;
-    background: var(--streak-bg); border: 1px solid var(--streak-border); border-radius: 999px; padding: 7px 14px; }
-  .streak .n { font-size: 20px; font-weight: 800; color: var(--accent); font-family: Consolas, monospace; }
-  /* 連續 0 週時整個徽章轉灰 */
-  .streak.zero { background: transparent; border-color: var(--border); }
-  .streak.zero .n { color: var(--muted); }
-  .streak.zero .flame { filter: grayscale(1); opacity: .45; }
-
-  h2.sec { font-size: 10px; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; margin: 18px 2px 8px; }
 
   /* 課表併入 Weekly Quest 卡。只依課表與日期顯示,不讀訓練紀錄 */
   .pgHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -158,25 +61,6 @@
     background: linear-gradient(90deg, var(--xp-dim, var(--accent-dim)), var(--tab-c, var(--accent)));
     box-shadow: 0 0 10px var(--tab-glow, rgba(227, 183, 63, .6)); }
 
-  /* TRAINING LOG 的子區塊用細線分段,不做卡中卡。只有 .pr 保留邊框,NEW 光弧畫在邊框上 */
-  .tlSub { font-size: 11px; font-weight: 800; letter-spacing: .9px; color: var(--ink); }
-  .tlSect { margin-top: 11px; }
-  .tlSect + .tlSect { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
-  /* 間距用內距而不是 gap,分隔線才會落在兩格正中間 */
-  .tlRow { display: flex; gap: 0; }
-  .tlRow > div { flex: 1 1 0; min-width: 0; }
-  /* 分隔線掛在圖表格,LAST WORKOUT 的 hover outline 才不會疊成雙線 */
-  .tlRow > .chartCell { padding-right: 22px; border-right: 1px solid var(--border);
-    transition: border-color .12s; }
-  .tlRow > .lwCell { padding: 6px 10px 8px 22px; border-radius: 12px; }
-  /* hover:2px outline 整圈亮起,不佔版面且跟著圓角 */
-  .lwCell.lw { outline: 2px solid transparent; outline-offset: -1px;
-    transition: background-color .12s, outline-color .12s; }
-  .lwCell.lw:hover { transform: none; background: rgba(255, 255, 255, .035);
-    outline-color: var(--tab-c, var(--accent)); }
-  /* hover 時分隔線淡出,避免貼著 outline */
-  .tlRow:has(.lwCell:hover) > .chartCell { border-right-color: transparent; }
-
   /* 動作 tab 與熱力圖年份 tab 共用按鈕樣式 */
   .tabRow { display: flex; flex-wrap: wrap; gap: 6px; }
   .tabBtn { font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .4px; cursor: pointer;
@@ -186,9 +70,6 @@
   .tabBtn:hover { color: var(--ink); border-color: var(--tab-c, var(--accent)); }
   .tabBtn.on { color: var(--tab-c, var(--accent)); border-color: var(--tab-c, var(--accent));
     border-width: 2px; padding: 5px 13px; box-shadow: 0 0 12px var(--tab-glow, rgba(227, 183, 63, .25)); }
-
-  .pr { flex: 1 1 0; min-width: 0; text-align: center; padding: 16px 10px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 16px; position: relative; }
   .pr.new { border-color: var(--tab-c, var(--accent)); box-shadow: 0 0 18px var(--tab-glow, rgba(227, 183, 63, .28)); }
   /* NEW 紀錄卡:光弧沿邊框流動 */
   .pr.new::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
@@ -200,92 +81,26 @@
     filter: drop-shadow(0 0 5px var(--tab-c, var(--accent)))
             drop-shadow(0 0 14px var(--tab-glow, rgba(227, 183, 63, .28)));
     animation: flowSpin 5.1s linear infinite; }
-  @keyframes flowSpin { to { --ang: 360deg; } }
-  @media (prefers-reduced-motion: reduce) { .pr.new::before { animation: none; } }
-  .pr .t { font-size: 26px; line-height: 1; }
-  .pr .v { font-size: 23px; font-weight: 800; margin-top: 6px; font-family: Consolas, monospace; }
-  .pr .d { font-size: 10px; color: var(--muted); margin-top: 3px; }
-  .pr .tag { position: absolute; top: -8px; right: 10px; background: var(--tab-c, var(--accent)); color: #0a0a0a;
-    font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: .5px; }
 
-  /* 柱狀圖:柱體留白,空白週保留淡軌道 */
+  /* 柱狀圖固定高度 */
   .bars { display: flex; align-items: flex-end; gap: 8px; height: 88px; --bw: 22px;
     border-bottom: 1px solid var(--border); }
-  .bars .slot { position: relative; flex: 1 1 0; min-width: 0; height: 100%;
-    display: flex; align-items: flex-end; justify-content: center; }
-  .bars .slot::before { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: var(--bw); height: 100%; border-radius: 4px 4px 0 0; background: rgba(255, 255, 255, .035); }
-  .bars i { position: relative; width: var(--bw); max-width: 100%; border-radius: 4px 4px 0 0;
-    display: block; min-height: 2px; background: transparent; }
-  .bars i.on { background: linear-gradient(180deg, var(--tab-c, var(--accent)), var(--accent-dim)); }
   .bars i.on.cur { box-shadow: 0 0 9px var(--tab-glow, rgba(227, 183, 63, .28)); }
-  .barx { display: flex; gap: 8px; font-size: 9px; color: var(--muted); margin-top: 6px; }
-  .barx span { flex: 1 1 0; min-width: 0; text-align: center; }
-  /* LAST WORKOUT:整張卡開當日詳情,數值跟著部位色。字級以桌機約 300px 的窄欄為準 */
-  .lw { display: block; text-decoration: none; color: inherit; cursor: pointer;
-    transition: border-color .12s, transform .12s; }
-  .lw:hover { border-color: var(--tab-c, var(--accent)); transform: translateY(-1px); }
-  .lwHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  /* 距今天數號誌,不跟部位色 */
-  .lwAgo.fresh { color: var(--pos); }
-  .lwAgo.warn { color: #ffb648; }
-  .lwAgo.stale { color: var(--neg); }
-  .lwName { font-size: 16px; font-weight: 800; letter-spacing: .3px; margin-top: 8px; line-height: 1.35; }
-  .lwDate { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
-  /* 三個主數值均分撐滿 */
-  .lwStats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
-  .lwStats > div { flex: 1 1 0; min-width: 0; }
-  .lwStats .v { font-family: Consolas, ui-monospace, monospace; font-weight: 800;
-    font-size: 20px; color: var(--tab-c, var(--accent)); line-height: 1.15; }
-  /* 用留白分段,不加分隔線 */
-  .lwExtra { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .lwExtra > div { display: flex; align-items: baseline; gap: 4px; }
-  .lwExtra b { font-family: Consolas, ui-monospace, monospace; color: var(--ink); font-weight: 800; font-size: 13px; }
-  .lwExtra span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
   /* 組數明細沿用彈窗的 .dcSet */
   .lwSetRow { margin-top: 18px; }
   .lwPR { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 800;
     letter-spacing: .4px; color: #0a0a0a; background: var(--tab-c, var(--accent)); border-radius: 99px;
     padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
-  .lwFoot { display: flex; justify-content: flex-end; margin-top: 10px; }
-  .lwGo { font-size: 10px; font-weight: 700; letter-spacing: .8px; color: var(--tab-c, var(--accent)); }
-  .lw:hover .lwGo { text-decoration: underline; }
 
   svg { display: block; width: 100%; height: auto; overflow: visible; }
-  svg text { font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif; }
-  #tip { position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .08s;
-    background: #1a1c20; color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
-    padding: 5px 9px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
-  [data-tip] { cursor: pointer; }
+  svg text { font-family: var(--font); }
 
-  /* 熱力圖在容器內橫向捲動 */
-  .hmScroll { overflow-x: auto; padding-bottom: 10px; flex: 1 1 auto; min-width: 0;
-    scrollbar-width: thin; scrollbar-color: var(--hm3) #15171a; }
-  .hmScroll::-webkit-scrollbar { height: 7px; }
-  .hmScroll::-webkit-scrollbar-track { background: #15171a; border-radius: 99px; }
+  /* 熱力圖捲軸與最高階格子用本頁的藍 */
+  .hmScroll { scrollbar-color: var(--hm3) #15171a; }
   .hmScroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--hm1), var(--hm3));
     border-radius: 99px; box-shadow: 0 0 7px rgba(92, 208, 255, .5); }
-  .hmBody { display: flex; gap: 6px; align-items: flex-start; }
-  .hmDays { display: grid; grid-template-rows: repeat(7, 13px); gap: 4px; font-size: 9px; color: var(--muted);
-    flex: 0 0 auto; margin-top: 19px; }
-  .hmDays span { display: flex; align-items: center; height: 13px; }
-  .hmGrid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; }
-  .hmGrid i { width: 13px; height: 13px; border-radius: 3px; display: block; background: var(--hm0); }
-  .hmGrid i.l1 { background: var(--hm1); }
-  .hmGrid i.l2 { background: var(--hm2); }
   .hmGrid i.l3 { background: var(--hm3); box-shadow: 0 0 7px rgba(92, 208, 255, .5); }
-  .hmGrid i.empty { background: transparent; }
-  .hmMon { display: grid; grid-auto-flow: column; gap: 4px; font-size: 9px; color: var(--muted); margin-bottom: 5px; }
-  .hmLegend { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted);
-    margin-top: 12px; justify-content: flex-end; }
-  .hmLegend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-
   @media (max-width: 640px) {
-    .wrap { padding: 12px 12px 48px; }
-    header.hero { --ava: 52px; gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
-    header.hero h1 { font-size: 17px; }
-    .streak { margin-left: 0; width: 100%; justify-content: center; margin-top: 10px; }
-    .row { flex-direction: column; }
     /* 手機上課表與圓環改上下排,分隔線改到上方 */
     .pgBody { flex-direction: column; }
     .pgL { padding-right: 0; }
@@ -293,24 +108,7 @@
     .qwrap { flex-direction: row !important; flex-wrap: wrap; }
     .ring { width: 76px; height: 76px; }
     .ring > div { width: 58px; height: 58px; }
-    #prBoard { flex-direction: row !important; gap: 8px; }
-    .pr { padding: 12px 4px; }
-    .pr .t { font-size: 20px; }
-    .pr .v { font-size: 17px; }
-    .pr .d { font-size: 9px; }
-    .pr .tag { right: 4px; }
-    /* 手機上 LAST WORKOUT 排在前面(見 page-layout.md),分隔線改到上方 */
-    .tlRow { flex-direction: column; gap: 14px; }
-    .tlRow > .lwCell { order: -1; padding: 6px 0 8px; }
-    .tlRow > .chartCell { padding-right: 0; border-right: 0;
-      padding-top: 13px; border-top: 1px solid var(--border); }
-    /* 手機全寬,字級放大 */
-    .lwName { font-size: 19px; }
-    .lwStats { gap: 22px; }
-    .lwStats .v { font-size: 24px; }
-    .delta { font-size: 11px; }
     .bars { height: 74px; gap: 5px; --bw: 16px; }
-    .barx { gap: 5px; }
   }
 </style>
 </head>
@@ -368,14 +166,16 @@
 /*PROFILE_DATA_START*//*PROFILE_DATA_END*/
 /*BUILD_ID_START*//*BUILD_ID_END*/
 </script>
+<script src="shared/util.js"></script>
+<script src="shared/ui.js"></script>
 <script>
 "use strict";
 (function () {
+  const U = window.Util;
   const D = window.WORKOUT_DATA || { sessions: [] };
   const sessions = (D.sessions || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   const SVGNS = "http://www.w3.org/2000/svg";
   const MIN_PR_KM = 2;
-  const HEATMAP_DAYS = 365;
   // 趨勢圖最多取 8 次,每個點都標得到日期。見 strength-weight-trend.md
   const TREND_SESSIONS = 8;
   const WEEKLY_PARTS = ["Leg/Shoulder Day", "Chest/Back Day", "Cardio"];
@@ -395,32 +195,15 @@
     "Bench Press": "Chest", "Triceps Pushdown": "Chest",
     "Lat Pulldown": "Back", "Seated Row": "Back",
   };
-  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const DAY = 86400000;
 
   // 課表。沒有課表檔時為 null,不顯示
   const PROGRAM = window.PROGRAM_DATA || null;
-  // 兩個陣列以 getDay() 為索引,從星期日起算
+  // 以 getDay() 為索引,從星期日起算
   const DOW_KEY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-  const DOW_LABEL = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-  const el = (t, a, txt) => { const e = document.createElementNS(SVGNS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-  const svg = (w, h) => el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h });
-  const parseDate = (s) => new Date(s + "T00:00:00");
-  const md = (d) => (d.getMonth() + 1) + "/" + d.getDate();
-  const toStr = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const weekStart = (dateStr) => { const d = parseDate(dateStr); const back = (d.getDay() + 6) % 7; d.setDate(d.getDate() - back); return toStr(d); };
-  const addDays = (dateStr, n) => { const d = parseDate(dateStr); d.setDate(d.getDate() + n); return toStr(d); };
-  const round1 = (n) => Math.round(n * 10) / 10;
-  const round2 = (n) => Math.round(n * 100) / 100;
-  // 放在這裡以免 renderAll() 渲染 LAST WORKOUT 時遇到 TDZ
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  function formatPace(p) {
-    if (typeof p !== "number" || !isFinite(p) || p <= 0) return "—";
-    const mm = Math.floor(p), ss = Math.round((p - mm) * 60);
-    return ss === 60 ? (mm + 1) + ":00" : mm + ":" + String(ss).padStart(2, "0");
-  }
+  const { weekStart, addDays, round2, esc } = U;
+  const svgEl = (t, a, txt) => { const e = document.createElementNS(SVGNS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  const svg = (w, h) => svgEl("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h });
 
   // Catmull-Rom 轉 Bezier 平滑曲線。控制點 y 夾在每段兩端之間,曲線才不會超過實際極值
   function smoothPath(pos) {
@@ -467,33 +250,33 @@
     const baseY = H - P.b;
     // 映射上下留 15%,與格線選值是兩件事
     gridValues(ys, Y).forEach((v) => {
-      s.appendChild(el("line", { x1: P.l, y1: Y(v), x2: W - P.r, y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
-      s.appendChild(el("text", { x: P.l - 5, y: Y(v) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--muted)" }, "" + round2(v)));
+      s.appendChild(svgEl("line", { x1: P.l, y1: Y(v), x2: W - P.r, y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+      s.appendChild(svgEl("text", { x: P.l - 5, y: Y(v) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--muted)" }, "" + round2(v)));
     });
     const every = Math.max(1, Math.ceil(n / 8));
-    points.forEach((p, i) => { if (i % every === 0 || i === n - 1) s.appendChild(el("text", { x: X(i), y: H - 10, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" }, p.label)); });
+    points.forEach((p, i) => { if (i % every === 0 || i === n - 1) s.appendChild(svgEl("text", { x: X(i), y: H - 10, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" }, p.label)); });
     if (n > 1) {
       const pos = points.map((p, i) => [X(i), Y(p.y)]);
       const curve = smoothPath(pos);
       const gradId = "trendFill" + (chartSeq++);
-      const defs = el("defs");
-      const grad = el("linearGradient", { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
-      grad.appendChild(el("stop", { offset: "0", "stop-color": color, "stop-opacity": .3 }));
-      grad.appendChild(el("stop", { offset: "1", "stop-color": color, "stop-opacity": 0 }));
+      const defs = svgEl("defs");
+      const grad = svgEl("linearGradient", { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
+      grad.appendChild(svgEl("stop", { offset: "0", "stop-color": color, "stop-opacity": .3 }));
+      grad.appendChild(svgEl("stop", { offset: "1", "stop-color": color, "stop-opacity": 0 }));
       defs.appendChild(grad);
       s.appendChild(defs);
-      s.appendChild(el("path", { d: curve + " L " + pos[n - 1][0] + " " + baseY + " L " + pos[0][0] + " " + baseY + " Z", fill: "url(#" + gradId + ")", stroke: "none" }));
-      s.appendChild(el("path", { d: curve, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      s.appendChild(svgEl("path", { d: curve + " L " + pos[n - 1][0] + " " + baseY + " L " + pos[0][0] + " " + baseY + " Z", fill: "url(#" + gradId + ")", stroke: "none" }));
+      s.appendChild(svgEl("path", { d: curve, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     }
     points.forEach((p, i) => {
       const cx = X(i), cy = Y(p.y), isLast = i === n - 1;
       if (isLast) {
-        const ring = el("circle", { cx, cy, r: 3.5, fill: "none", stroke: color, "stroke-width": 1.5 });
-        ring.appendChild(el("animate", { attributeName: "r", values: "3.5;10", dur: "1.4s", repeatCount: "indefinite" }));
-        ring.appendChild(el("animate", { attributeName: "opacity", values: "0.7;0", dur: "1.4s", repeatCount: "indefinite" }));
+        const ring = svgEl("circle", { cx, cy, r: 3.5, fill: "none", stroke: color, "stroke-width": 1.5 });
+        ring.appendChild(svgEl("animate", { attributeName: "r", values: "3.5;10", dur: "1.4s", repeatCount: "indefinite" }));
+        ring.appendChild(svgEl("animate", { attributeName: "opacity", values: "0.7;0", dur: "1.4s", repeatCount: "indefinite" }));
         s.appendChild(ring);
       }
-      const c = el("circle", { cx, cy, r: isLast ? 4 : 3.2, fill: color });
+      const c = svgEl("circle", { cx, cy, r: isLast ? 4 : 3.2, fill: color });
       c.setAttribute("data-tip", p.tip);
       s.appendChild(c);
     });
@@ -559,7 +342,7 @@
   const cardioPRSpec = (exercise) => CARDIO_PR[exercise] || CARDIO_PR_DEFAULT;
   // isNew 由 personalRecords 決定,這裡不另算
   const CARDIO_PR_CARD = {
-    fastestPace: (pr) => ["⚡", pr.fastestPace ? formatPace(pr.fastestPace.pace) : "—", "FASTEST PACE /km",
+    fastestPace: (pr) => ["⚡", pr.fastestPace ? U.formatPace(pr.fastestPace.pace) : "—", "FASTEST PACE /km",
       pr.fastestPace ? pr.fastestPace.date + " · " + pr.fastestPace.km + " km" : "no run ≥ " + MIN_PR_KM + " km"],
     mostCalories: (pr) => ["⛽", pr.mostCalories ? pr.mostCalories.kcal + " kcal" : "—", "MOST CALORIES",
       pr.mostCalories ? pr.mostCalories.date : "no kcal logged"],
@@ -573,14 +356,6 @@
     longestWeekStreak: (pr) => ["🔥", pr.longestWeekStreak ? pr.longestWeekStreak.weeks + " wk" : "—", "LONGEST STREAK",
       pr.longestWeekStreak ? "through " + pr.longestWeekStreak.endWeek : "—"],
   };
-
-  function weeklyDistance(runs, todayStr, n) {
-    const agg = new Map();
-    runs.forEach((r) => { const ws = weekStart(r.date); const cur = agg.get(ws) || { km: 0 }; cur.km += r.km; agg.set(ws, cur); });
-    const cur = weekStart(todayStr), out = [];
-    for (let i = n - 1; i >= 0; i--) { const ws = addDays(cur, -7 * i); const a = agg.get(ws); out.push({ weekStart: ws, km: a ? round1(a.km) : 0, isCurrent: i === 0 }); }
-    return out;
-  }
 
   // 歷史最長連續週數,同週多次只算一次,平手保留較早的區段
   function longestCardioWeekStreak(runs) {
@@ -659,7 +434,7 @@
   // ---- 課表:今天表定要做什麼 ----
   // A/B 依日曆交替,不跟著實際訓練停住
   function cycleFor(dateStr) {
-    const n = Math.round((parseDate(weekStart(dateStr)) - parseDate(PROGRAM.anchor.week_start)) / (7 * DAY));
+    const n = Math.round(U.daysBetween(PROGRAM.anchor.week_start, weekStart(dateStr)) / 7);
     // 錨點之前 n 為負,JS 的 % 會給負餘數,所以另外取模
     const sameParity = ((n % 2) + 2) % 2 === 0;
     if (sameParity) return PROGRAM.anchor.cycle;
@@ -669,14 +444,14 @@
   function programFor(dateStr) {
     const week = PROGRAM.cycles[cycleFor(dateStr)];
     if (!week) return null;
-    return week[DOW_KEY[parseDate(dateStr).getDay()]] || null;
+    return week[DOW_KEY[U.toDate(dateStr).getDay()]] || null;
   }
 
   function currentPartQuest(todayStr) {
     const ws = weekStart(todayStr);
     const a = weekPartAgg().get(ws) || { "Leg/Shoulder Day": false, "Chest/Back Day": false, "Cardio": false };
     const weekEnd = addDays(ws, 6);
-    const daysLeft = Math.max(0, Math.round((parseDate(weekEnd) - parseDate(todayStr)) / DAY) + 1);
+    const daysLeft = Math.max(0, U.daysBetween(todayStr, weekEnd) + 1);
     const doneCount = WEEKLY_PARTS.filter((p) => a[p]).length;
     return { weekStart: ws, weekEnd, parts: a, doneCount, questPct: doneCount / WEEKLY_PARTS.length, daysLeft };
   }
@@ -692,39 +467,23 @@
     return byDate;
   }
   const heatmapLevel = (count) => (count <= 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : 3);
+  // totalDays 是區間內有訓練的天數
   function heatmapRange(byDate, fromDate, toDate, todayStr) {
-    const lastWeek = weekStart(toDate);
-    const weeks = []; let totalDays = 0;
-    for (let ws = weekStart(fromDate); ws <= lastWeek; ws = addDays(ws, 7)) {
-      const col = [];
-      for (let d = 0; d < 7; d++) {
-        const date = addDays(ws, d);
-        if (date < fromDate || date > toDate || date > todayStr) { col.push(null); continue; }
-        const r = byDate.get(date);
-        if (r) totalDays++;
-        col.push({ date, count: r ? r.count : 0, types: r ? [...r.types] : [], level: heatmapLevel(r ? r.count : 0) });
-      }
-      weeks.push(col);
-    }
+    let totalDays = 0;
+    const weeks = U.heatmapWeeks(fromDate, toDate, todayStr, (date) => {
+      const r = byDate.get(date);
+      if (r) totalDays++;
+      return { date, count: r ? r.count : 0, types: r ? [...r.types] : [], level: heatmapLevel(r ? r.count : 0) };
+    });
     return { weeks, totalDays, firstDate: fromDate };
-  }
-  const heatmap = (byDate, todayStr) => heatmapRange(byDate, addDays(todayStr, -(HEATMAP_DAYS - 1)), todayStr, todayStr);
-  const heatmapYear = (byDate, year, todayStr) => heatmapRange(byDate, year + "-01-01", year + "-12-31", todayStr);
-  function heatmapYears(byDate, todayStr) {
-    const thisYear = Number(todayStr.slice(0, 4));
-    let first = thisYear;
-    byDate.forEach((_, date) => { first = Math.min(first, Number(date.slice(0, 4))); });
-    const out = []; for (let y = thisYear; y >= first; y--) out.push(y); return out;
   }
 
   // ================= Render =================
-  const now = new Date();
-  const TODAY = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  const TODAY = U.todayStr();
   const $ = (id) => document.getElementById(id);
 
-  // 生日帽:本地日期等於生日時顯示
-  const PF = window.PROFILE_DATA;
-  if (PF && TODAY.slice(5) === PF.birthday) $("bhat").hidden = false;
+  UI.birthdayHat(TODAY);
+  const openDay = UI.initPage(sessions);
 
   function exercisesFor(part) {
     const count = new Map();
@@ -803,7 +562,6 @@
     }
 
     // 有課表時標題合併,只留 DAYS LEFT;今天日期放在課表上方
-    const d = parseDate(TODAY);
     const p = programFor(TODAY);
     const isRest = !p;
     const chips = [];
@@ -820,7 +578,7 @@
       "</div>" +
       '<div class="pgBody">' +
         '<div class="pgL">' +
-          '<div class="lbl pgDate">' + md(d) + " " + DOW_LABEL[d.getDay()] + "</div>" +
+          '<div class="lbl pgDate">' + U.md(TODAY) + " " + U.WEEKDAY[U.toDate(TODAY).getDay()] + "</div>" +
           '<div class="pgPart' + (isRest ? " rest" : "") + '">' +
             (isRest ? "Rest Day" : esc(p.part.replace("/", " / "))) +
           "</div>" +
@@ -840,44 +598,15 @@
     ).join("");
   }
 
-  function prCard(isNew, icon, value, label, date) {
-    return '<div class="pr' + (isNew ? " new" : "") + '">' +
-      (isNew ? '<span class="tag">NEW!</span>' : "") +
-      '<div class="t">' + icon + "</div>" +
-      '<div class="v' + (isNew ? " accent" : "") + '">' + value + "</div>" +
-      '<div class="lbl" style="margin-top:2px">' + label + "</div>" +
-      '<div class="d">' + date + "</div>" +
-    "</div>";
-  }
-
   // LAST WORKOUT:選中動作的最近一次
-  const WKDAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  // 第三個參數是漲跌幅,可省略
-  const lwStat = (v, u, d) =>
-    '<div><div class="v">' + v + '</div><div class="lbl">' + u + "</div>" + (d || "") + "</div>";
-  // 門檻擋浮點殘差。持平顯示「— 0 單位」,方向只靠 ▲▼ 與顏色
-  function lwDelta(v, eps, up, down, flat) {
-    if (v == null) return "";
-    if (Math.abs(v) < eps) return '<span class="delta flat">' + flat + "</span>";
-    return '<span class="delta ' + (v > 0 ? "up" : "down") + '">' + (v > 0 ? up(v) : down(-v)) + "</span>";
-  }
   function lastWorkoutCard(last, prev, isCardio, prTags) {
     if (!last) return "";
-    const d = parseDate(last.date);
-    const days = Math.round((parseDate(TODAY) - d) / 86400000);
-    const ago = days === 0 ? "TODAY" : days === 1 ? "YESTERDAY" : days + " DAYS AGO";
-    // 距今天數號誌不跟部位色
-    const state = days > 14 ? "stale" : days > 7 ? "warn" : "fresh";
+    const lwStat = UI.lwStat, lwDelta = UI.delta;
     let body;
 
     if (isCardio) {
-      let kmBit = "", paceBit = "", speedBit = "";
-      if (prev && prev.km > 0 && last.km > 0) {
-        const dk = round2(last.km - prev.km);
-        const dsec = Math.round((prev.min / prev.km - last.min / last.km) * 60);
-        kmBit = lwDelta(dk, 0.01, (v) => "▲ " + v + " km", (v) => "▼ " + v + " km", "— 0.0 km");
-        paceBit = lwDelta(dsec, 1, (v) => "▲ " + v + " sec", (v) => "▼ " + v + " sec", "— 0 sec");
-      }
+      const d = prev && prev.km > 0 && last.km > 0 ? UI.cardioDeltas(last, prev) : {};
+      let speedBit = "";
       if (prev && prev.speed != null && last.speed != null) {
         speedBit = lwDelta(round2(last.speed - prev.speed), 0.01,
           (v) => "▲ " + v + " km/h", (v) => "▼ " + v + " km/h", "— 0.0 km/h");
@@ -885,20 +614,10 @@
       // 有衝刺速度(HIIT)時第三欄顯示衝刺速度,其他有氧顯示配速
       const third = last.speed != null
         ? lwStat(last.speed, "KM / H", speedBit)
-        : lwStat(fmtPace(last.min, last.km), "MIN / KM", paceBit);
+        : lwStat(U.paceText(last.min, last.km), "MIN / KM", d.pace);
       body = '<div class="lwStats">' +
-        lwStat(last.km, "KM", kmBit) + lwStat(round2(last.min), "MIN") + third +
-        "</div>";
-      const extras =
-        (last.hr != null ? "<div><b>" + last.hr + "</b><span>BPM</span></div>" : "") +
-        // 最高與平均心率分開顯示,不互相代用
-        (last.maxhr != null ? "<div><b>" + last.maxhr + "</b><span>MAX BPM</span></div>" : "") +
-        // 0 是有效值,用 != null 判斷
-        (last.incline != null ? "<div><b>" + last.incline + "</b><span>INCLINE</span></div>" : "") +
-        // 阻力 0 也是有效值
-        (last.res != null ? "<div><b>" + last.res + "</b><span>RESISTANCE</span></div>" : "") +
-        (last.kcal != null ? "<div><b>" + last.kcal + "</b><span>KCAL</span></div>" : "");
-      if (extras) body += '<div class="lwExtra">' + extras + "</div>";
+        lwStat(last.km, "KM", d.km) + lwStat(round2(last.min), "MIN") + third +
+        "</div>" + UI.cardioExtras(last);
     } else {
       // 單位跟著資料,不寫死
       const U = (last.unit || "").toUpperCase();
@@ -920,12 +639,7 @@
 
     // data-date 交給 body 的委派開當日詳情;卡片每次切 tab 重建,不自己綁 listener
     return '<div class="lw lwCell" id="lastWorkout" data-date="' + last.date + '" style="flex:0.9">' +
-      '<div class="lwHead"><div class="tlSub">LAST WORKOUT</div>' +
-        '<span class="lbl lwAgo ' + state + '">' + ago + "</span></div>" +
-      '<div class="lwName">' + esc(curExercise || "") + (prTags || "") + "</div>" +
-      '<div class="lwDate">' + md(d) + " (" + WKDAY[d.getDay()] + ")</div>" +
-      body +
-      '<div class="lwFoot"><span class="lwGo">VIEW DETAIL ›</span></div>' +
+      UI.lastWorkoutHTML(last.date, TODAY, esc(curExercise || "") + (prTags || ""), body) +
     "</div>";
   }
 
@@ -942,28 +656,17 @@
       const prSpec = cardioPRSpec(curExercise);
       const prCards = prSpec.keys.map((k) => [k, CARDIO_PR_CARD[k](pr, prSpec)]);
       $("prBoard").innerHTML =
-        prCards.map(([k, c]) => prCard(pr.isNew[k], c[0], c[1], c[2], c[3])).join("");
+        prCards.map(([k, c]) => UI.prCard(pr.isNew[k], c[0], c[1], c[2], c[3])).join("");
 
       // 破紀錄標籤與圖示都取自 personalRecords 的定義
       const cardioTags = prCards
         .filter(([k]) => pr.isNew[k])
-        .map(([, c]) => '<span class="lwPR">' + c[0] + " NEW PR</span>")
+        .map(([, c]) => UI.prTag(c[0]))
         .join("");
       const lwHTML = lastWorkoutCard(runs[runs.length - 1], runs[runs.length - 2], true, cardioTags);
-      const wd = weeklyDistance(runs, TODAY, 8);
-      const maxKm = Math.max(1, ...wd.map((x) => x.km));
-      $("trendRow").style.justifyContent = "";
       $("trendRow").innerHTML =
         '<div class="chartCell" id="weeklyDist" style="flex:2.3">' +
-          '<div style="display:flex;justify-content:space-between;align-items:baseline">' +
-            '<div class="tlSub">WEEKLY DISTANCE</div>' +
-            '<span class="lbl">THIS WEEK <span class="num accent" style="font-size:12px">' + wd[wd.length - 1].km + " km</span></span>" +
-          "</div>" +
-          '<div class="bars" style="margin-top:12px">' +
-            wd.map((x) => '<span class="slot" data-tip="' + x.weekStart + " · " + x.km + ' km">' +
-              '<i class="' + (x.km > 0 ? "on" : "") + (x.isCurrent ? " cur" : "") + '" style="height:' + Math.max(2, (x.km / maxKm) * 100) + '%"></i></span>').join("") +
-          "</div>" +
-          '<div class="barx">' + wd.map((x) => "<span>" + (x.isCurrent ? "NOW" : x.weekStart.slice(5).replace("-", "/")) + "</span>").join("") + "</div>" +
+          UI.weeklyDistanceHTML(U.weeklyDistance(runs, TODAY, 8)) +
         "</div>" + lwHTML;
     } else {
       const stats = strengthSessionStats(curExercise);
@@ -971,19 +674,19 @@
       const volumePR = strengthVolumePR(stats);
       const streak = strengthWeeklyStreak(curExercise);
       $("prBoard").innerHTML =
-        prCard(!!(weightPR && weightPR.isNew), "🏋️", weightPR ? weightPR.weight + " " + weightPR.unit : "—",
+        UI.prCard(!!(weightPR && weightPR.isNew), "🏋️", weightPR ? weightPR.weight + " " + weightPR.unit : "—",
           "MAX WEIGHT · SET", weightPR ? weightPR.date : "—") +
-        prCard(!!(volumePR && volumePR.isNew), "💪", volumePR ? volumePR.volume + " " + volumePR.unit : "—",
+        UI.prCard(!!(volumePR && volumePR.isNew), "💪", volumePR ? volumePR.volume + " " + volumePR.unit : "—",
           "MAX VOLUME · SESSION", volumePR ? volumePR.date : "—") +
-        prCard(!!(streak && streak.isNew), "🔥", streak ? streak.weeks + " WK" + (streak.weeks === 1 ? "" : "S") : "—",
+        UI.prCard(!!(streak && streak.isNew), "🔥", streak ? streak.weeks + " WK" + (streak.weeks === 1 ? "" : "S") : "—",
           "WEEKLY STREAK", streak ? streak.recordWeek : "—");
 
       const recent = stats.slice(-TREND_SESSIONS);
-      const points = recent.map((r) => ({ label: md(parseDate(r.date)), y: r.maxWeight, tip: r.date + "：" + r.maxWeight + " " + r.unit }));
+      const points = recent.map((r) => ({ label: U.md(r.date), y: r.maxWeight, tip: r.date + "：" + r.maxWeight + " " + r.unit }));
 
       const strengthTags =
-        (weightPR && weightPR.isNew ? '<span class="lwPR">🏋️ NEW PR</span>' : "") +
-        (volumePR && volumePR.isNew ? '<span class="lwPR">💪 NEW PR</span>' : "");
+        (weightPR && weightPR.isNew ? UI.prTag("🏋️") : "") +
+        (volumePR && volumePR.isNew ? UI.prTag("💪") : "");
       const lwHTML = lastWorkoutCard(stats[stats.length - 1], stats[stats.length - 2], false, strengthTags);
       // cardio 與 strength 的 flex 比一致(2.3 : 0.9),切換時右欄不跳寬度
       $("trendRow").innerHTML =
@@ -997,51 +700,19 @@
 
   function renderActivity(view) {
     const byDate = buildDayActivity();
-    const hm = view === "recent" ? heatmap(byDate, TODAY) : heatmapYear(byDate, Number(view), TODAY);
-    const scope = view === "recent" ? "THE PAST " + HEATMAP_DAYS + " DAYS" : view;
-    const years = heatmapYears(byDate, TODAY);
-
-    let lastMon = -1;
-    const monCells = hm.weeks.map((col, i) => {
-      const first = col.find((c) => c);
-      const d = parseDate(first ? first.date : hm.firstDate);
-      const mo = d.getMonth();
-      const show = mo !== lastMon && d.getDate() <= 7;
-      if (show) lastMon = mo;
-      return '<span style="grid-column:' + (i + 1) + '">' + (show ? MON[mo] : "") + "</span>";
-    }).join("");
-
-    const cells = hm.weeks.map((col) => col.map((c) => c
-      ? '<i class="l' + c.level + '" data-tip="' + c.date + " · " + (c.count ? c.types.join("/") : "rest") + '"' + (c.count ? ' data-date="' + c.date + '"' : "") + '></i>'
-      : '<i class="empty"></i>'
-    ).join("")).join("");
-
-    const tabs = ["recent"].concat(years).map((v) => {
-      const on = String(v) === String(view);
-      return '<button class="tabBtn' + (on ? " on" : "") + '" data-view="' + v + '">' + (v === "recent" ? "RECENT" : v) + "</button>";
-    }).join("");
-
-    const gridCols = "grid-template-columns:repeat(" + hm.weeks.length + ",13px)";
+    const hm = view === "recent"
+      ? heatmapRange(byDate, ...U.recentRange(TODAY), TODAY)
+      : heatmapRange(byDate, ...U.yearRange(Number(view)), TODAY);
     $("activity").style.setProperty("--tab-c", "var(--hm3)");
     $("activity").style.setProperty("--tab-glow", "rgba(92, 208, 255, .25)");
-    $("activity").innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">' +
-        '<b style="font-size:13px">ACTIVITY</b>' +
-        '<div class="tabRow">' + tabs + "</div>" +
-      "</div>" +
-      '<div class="lbl" style="margin:6px 0 12px">' + hm.totalDays + " TRAINING DAY" + (hm.totalDays === 1 ? "" : "S") + " IN " + scope + "</div>" +
-      '<div class="hmBody">' +
-        '<div class="hmDays"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>' +
-        '<div class="hmScroll" id="hmScroll">' +
-          '<div class="hmMon" style="' + gridCols + '">' + monCells + "</div>" +
-          '<div class="hmGrid" style="' + gridCols + '">' + cells + "</div>" +
-        "</div>" +
-      "</div>" +
-      '<div class="hmLegend">LESS<i style="background:var(--hm0)"></i><i style="background:var(--hm1)"></i><i style="background:var(--hm2)"></i><i style="background:var(--hm3)"></i>MORE</div>';
-
-    const sc = $("hmScroll");
-    const todayCol = hm.weeks.findIndex((col) => col.some((c) => c && c.date === TODAY));
-    sc.scrollLeft = todayCol < 0 ? 0 : Math.max(0, (todayCol + 1) * 17 - sc.clientWidth);
+    $("activity").innerHTML = UI.heatmapHTML({
+      weeks: hm.weeks, firstDate: hm.firstDate, view: view,
+      years: U.heatmapYears([...byDate.keys()], TODAY),
+      count: UI.plural(hm.totalDays, "TRAINING DAY"),
+      tipFor: (c) => (c.count ? c.types.join("/") : "rest"),
+      tabClass: "tabBtn", rowClass: "tabRow",
+    });
+    UI.scrollHeatmap(hm.weeks, TODAY);
   }
 
   function renderAll() {
@@ -1057,7 +728,7 @@
 
     document.body.addEventListener("click", (e) => {
       const cell = e.target.closest("[data-date]");
-      if (cell) { openDayModal(cell.dataset.date); return; }
+      if (cell) { openDay(cell.dataset.date); return; }
       const partBtn = e.target.closest("[data-part]");
       if (partBtn) { curPart = partBtn.dataset.part; curExercise = mostRecentExerciseIn(curPart); renderTabs(); renderContent(); return; }
       const exBtn = e.target.closest("[data-ex]");
@@ -1069,99 +740,8 @@
     $("totals").textContent = "No data.";
   }
 
-  // 提示框:滑鼠 hover 顯示;觸控裝置點一下顯示、點別處收起
-  const tip = $("tip");
-  if (tip) {
-    let tipEl = null;
-    const placeTip = (x, y) => {
-      tip.style.left = Math.min(x + 12, window.innerWidth - tip.offsetWidth - 6) + "px";
-      tip.style.top = (y + 14) + "px";
-    };
-    const showTip = (el, x, y) => { tipEl = el; tip.textContent = el.getAttribute("data-tip"); tip.style.opacity = "1"; placeTip(x, y); };
-    const hideTip = () => { tipEl = null; tip.style.opacity = "0"; };
-
-    document.addEventListener("mouseover", (e) => { const el = e.target.closest && e.target.closest("[data-tip]"); if (el) showTip(el, e.clientX, e.clientY); });
-    document.addEventListener("mousemove", (e) => { if (tipEl) placeTip(e.clientX, e.clientY); });
-    document.addEventListener("mouseout", (e) => { const el = e.target.closest && e.target.closest("[data-tip]"); if (el && el === tipEl) hideTip(); });
-
-    document.addEventListener("click", (e) => {
-      const el = e.target.closest && e.target.closest("[data-tip]");
-      if (!el) { hideTip(); return; }
-      if (el.hasAttribute("data-date")) { hideTip(); return; }  // 有紀錄的格子改開詳情彈窗
-      if (el === tipEl) { hideTip(); return; }
-      showTip(el, e.clientX, e.clientY);
-    });
-  }
-
-  // 當日詳情彈窗
-  function fmtPace(min, km) {
-    if (!(km > 0) || !(min > 0)) return "—";
-    const p = min / km, mm = Math.floor(p), ss = Math.round((p - mm) * 60);
-    return ss === 60 ? (mm + 1) + ":00" : mm + ":" + String(ss).padStart(2, "0");
-  }
-  function dayModalHTML(date) {
-    const day = sessions.filter((s) => s.date === date);
-    const d = parseDate(date);
-    const WK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    const types = [...new Set(day.map((s) => s.type))];
-    let h = '<div class="dc"><button class="close" data-dc-close aria-label="Close">✕</button>';
-    h += '<div class="dcDate">' + (d.getMonth() + 1) + " / " + d.getDate() + "</div>";
-    h += '<div class="dcWk">' + d.getFullYear() + " · " + WK[d.getDay()] + "</div>";
-    h += '<div class="dcTypes">' + types.map((t) => '<span class="dcType">' + esc(t) + "</span>").join("") + "</div>";
-    const strength = day.flatMap((s) => s.strength || []);
-    const cardio = day.flatMap((s) => s.cardio || []);
-    if (strength.length) {
-      h += '<div class="dcSec"><div class="dcSecT">STRENGTH</div>';
-      strength.forEach((ex) => {
-        const u = ex.unit || "";
-        h += '<div class="dcEx"><div class="dcExName">' + esc(ex.exercise) + "</div>";
-        h += '<div class="dcSets">' + (ex.sets || []).map((st) => '<span class="dcSet">' + st.weight + u + " × " + st.reps + "</span>").join("") + "</div>";
-        if (ex.note) h += '<div class="dcNote">' + esc(ex.note) + "</div>";
-        h += "</div>";
-      });
-      h += "</div>";
-    }
-    if (cardio.length) {
-      h += '<div class="dcSec"><div class="dcSecT">CARDIO</div>';
-      cardio.forEach((c) => {
-        h += '<div class="dcEx"><div class="dcExName">' + esc(c.exercise) + "</div>";
-        h += '<div class="dcMeta">' +
-          "<div><b>" + c.duration_min + "</b><span>MIN</span></div>" +
-          "<div><b>" + c.distance_km + "</b><span>KM</span></div>" +
-          "<div><b>" + fmtPace(c.duration_min, c.distance_km) + "</b><span>MIN/KM</span></div>" +
-          (c.avg_hr_bpm ? "<div><b>" + c.avg_hr_bpm + "</b><span>BPM</span></div>" : "") +
-          (c.max_hr_bpm ? "<div><b>" + c.max_hr_bpm + "</b><span>MAX BPM</span></div>" : "") +
-          (c.work_speed_kmh != null ? "<div><b>" + c.work_speed_kmh + "</b><span>WORK KM/H</span></div>" : "") +
-          (c.work_min != null ? "<div><b>" + c.work_min + "</b><span>WORK MIN</span></div>" : "") +
-          (c.rest_speed_kmh != null ? "<div><b>" + c.rest_speed_kmh + "</b><span>REST KM/H</span></div>" : "") +
-          (c.rounds != null ? "<div><b>" + c.rounds + "</b><span>ROUNDS</span></div>" : "") +
-          // 0 是有效值,用 != null 判斷
-          (c.incline_level != null ? "<div><b>" + c.incline_level + "</b><span>INCLINE</span></div>" : "") +
-          (c.resistance_level != null ? "<div><b>" + c.resistance_level + "</b><span>RESISTANCE</span></div>" : "") +
-          (c.calories_kcal != null ? "<div><b>" + c.calories_kcal + "</b><span>KCAL</span></div>" : "") +
-        "</div>";
-        if (c.note) h += '<div class="dcNote">' + esc(c.note) + "</div>";
-        h += "</div>";
-      });
-      h += "</div>";
-    }
-    const notes = day.map((s) => s.note).filter(Boolean);
-    if (notes.length) h += '<div class="dcSec"><div class="dcSecT">NOTE</div><div class="dcNoteMain">' + notes.map(esc).join("\n") + "</div></div>";
-    return h + "</div>";
-  }
-  const dayModal = $("dayModal");
-  const openDayModal = (date) => { if (dayModal) { dayModal.innerHTML = dayModalHTML(date); dayModal.classList.add("on"); document.body.style.overflow = "hidden"; } };
-  const closeDayModal = () => { if (dayModal) { dayModal.classList.remove("on"); document.body.style.overflow = ""; } };
-  if (dayModal) dayModal.addEventListener("click", (e) => { if (e.target === dayModal || (e.target.closest && e.target.closest("[data-dc-close]"))) closeDayModal(); });
-
-  // 頭像放大檢視:點頭像開,點背景/✕/Esc 關
-  const box = $("lightbox");
-  const closeBox = () => { box.classList.remove("on"); document.body.style.overflow = ""; };
-  $("avatar").addEventListener("click", () => { box.classList.add("on"); document.body.style.overflow = "hidden"; });
-  box.addEventListener("click", closeBox);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeBox(); closeDayModal(); } });
 })();
 </script>
-<script id="freshness">/*FRESHNESS_START*//*FRESHNESS_END*/</script>
+<script src="shared/freshness.js"></script>
 </body>
 </html>

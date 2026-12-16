@@ -3,9 +3,11 @@
 //   node scripts/build.js
 //
 // src/ 頁面裡的標記區塊保持空白,內容只在 _site/ 由這支腳本填入。
+// 頁面引用的本地 CSS 與 JS(<link rel="stylesheet"> 與 <script src>)會內嵌,上線頁面是單一檔案。
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const loadScripts = require("./load_scripts.js");
 
 const root = path.join(__dirname, "..");
 const srcDir = path.join(root, "src");
@@ -40,10 +42,21 @@ function setBlock(source, name, body, fileName) {
   return source.replace(re, () => "/*" + name + "_START*/" + text + "/*" + name + "_END*/");
 }
 
-function metricsSource(html, fileName) {
-  const m = html.match(/<script id="metrics">([\s\S]*?)<\/script>/);
-  if (!m) throw new Error(fileName + ' 找不到 <script id="metrics"> 區塊');
-  return m[1];
+// 本地檔案才內嵌;外部網址原樣保留
+const isLocal = (href) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
+
+function inlineFile(href, tag, fileName) {
+  const p = path.join(srcDir, href);
+  if (!fs.existsSync(p)) fail(fileName + " 引用的 " + href + " 不存在");
+  const body = fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "");
+  if (body.toLowerCase().includes("</" + tag)) fail(href + " 含有 </" + tag + ",內嵌後會截斷頁面");
+  return "<" + tag + ">\n" + body + "\n</" + tag + ">";
+}
+
+function inlineIncludes(html, fileName) {
+  return html
+    .replace(/<link rel="stylesheet" href="([^"]+)" \/>/g, (m, href) => (isLocal(href) ? inlineFile(href, "style", fileName) : m))
+    .replace(/<script src="([^"]+)"><\/script>/g, (m, href) => (isLocal(href) ? inlineFile(href, "script", fileName) : m));
 }
 
 // ---- 訓練紀錄驗證 ----------------------------------------------------------
@@ -161,10 +174,7 @@ function loadPerson(person, pages) {
     if (!Array.isArray(rewards.redemptions) || !Array.isArray(rewards.grants)) {
       fail("rewards/redemptions.json 與 rewards/grants.json 都必須是陣列");
     }
-    const host = pages.find((p) => /<script id="metrics">/.test(p.html));
-    const win = {};
-    new Function("window", metricsSource(host.html, host.src))(win);
-    const M = win.MonkeyMetrics;
+    const M = loadScripts("shared/util.js", "monkey/metrics.js").MonkeyMetrics;
     const result = M.coupons(M.buildDayRuns(out.WORKOUT_DATA.sessions).runs, rewards.redemptions, rewards.grants);
     if (result.problems.length) {
       fail(person + " 的炸雞券紀錄對不上,中止 build", result.problems.map((p) => p.id + ":" + p.reason));
@@ -185,25 +195,23 @@ function stampBuildId(source, fileName) {
   return setBlock(bare, "BUILD_ID", 'window.BUILD_ID="' + id + '";', fileName);
 }
 
-function renderPage(page, data, dashboard) {
-  let html = page.html;
+// 標記只允許資料區塊與 BUILD_ID;寫錯名稱或沒內嵌到的本地引用都會讓頁面少東西
+function checkPage(html, fileName) {
+  const known = DATA_BLOCKS.concat("BUILD_ID");
+  const unknown = [...html.matchAll(/\/\*([A-Z_]+)_START\*\//g)].map((m) => m[1]).filter((n) => !known.includes(n));
+  if (unknown.length) fail(fileName + " 有 build 不認得的標記:" + unknown.join(", "));
+  const refs = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => m[1]).filter(isLocal);
+  if (refs.length) fail(fileName + " 有沒內嵌的本地引用,請用 <script src=\"…\"></script> 或 <link rel=\"stylesheet\" href=\"…\" />:" + refs.join(", "));
+}
+
+function renderPage(page, data) {
+  let html = inlineIncludes(page.html, page.src);
+  checkPage(html, page.src);
   DATA_BLOCKS.forEach((name) => {
     if (hasMarker(html, name)) html = setBlock(html, name, dataBody(name, data[name]), page.src);
   });
-  // wallet 的主題與 metrics 從同一人的 dashboard 複製,規則只有一份
-  if (hasMarker(html, "THEME")) {
-    html = setBlock(html, "THEME", dashboard.html.match(/:root\s*\{[\s\S]*?\}/)[0], page.src);
-  }
-  if (hasMarker(html, "METRICS")) {
-    html = setBlock(html, "METRICS", metricsSource(dashboard.html, dashboard.src), page.src);
-  }
-  html = setBlock(html, "FRESHNESS", "\n" + freshness, page.src);
   return stampBuildId(html, page.src);
 }
-
-const freshness = fs.existsSync(path.join(__dirname, "freshness.js"))
-  ? fs.readFileSync(path.join(__dirname, "freshness.js"), "utf8")
-  : "";
 
 function build() {
   const pages = PAGES.map((p) => ({ ...p, html: fs.readFileSync(path.join(srcDir, p.src), "utf8") }));
@@ -222,9 +230,8 @@ function build() {
   people.forEach((person) => {
     const own = pages.filter((p) => p.person === person);
     const data = loadPerson(person, own);
-    const dashboard = own.find((p) => p.src === "dashboard-" + person.toLowerCase() + ".html");
     own.forEach((page) => {
-      const html = renderPage(page, data, dashboard);
+      const html = renderPage(page, data);
       (page.out || [page.src]).forEach((name) => fs.writeFileSync(path.join(outDir, name), html, "utf8"));
     });
     summary[person] = {

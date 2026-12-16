@@ -2,7 +2,7 @@
 
 `dashboard-monkey.html` 以有氧訓練的日期為統計單位，呈現本週任務、個人紀錄、最近訓練、八週距離與活動熱力圖。介面文字使用英文，使用者輸入的 note 保留原文。
 
-頁面是單一自含 HTML，不依賴外部框架或圖表函式庫。資料由 `scripts/build.js` 注入 `WORKOUT_DATA`，核心計算集中在 `<script id="metrics">`，並由 `scripts/test_monkey_metrics.js` 測試。
+頁面是單一自含 HTML，不依賴外部框架或圖表函式庫。資料由 `scripts/build.js` 注入 `WORKOUT_DATA`，核心計算集中在 `src/monkey/metrics.js`，並由 `scripts/test_monkey_metrics.js` 測試。
 
 ## Day-run
 
@@ -65,8 +65,8 @@ Monkey 的 LAST WORKOUT 取全頁最近一個訓練日，不按動作篩選。�
 
 ## 維護原則
 
-- 指標規則只改 `dashboard-monkey.html` 的 metrics 區塊，不在 build 腳本或 wallet 重寫一份
-- `wallet-monkey.html` 的 metrics 由 build 從 dashboard 複製
+- 指標規則只改 `src/monkey/metrics.js`，不在 build 腳本或 wallet 重寫一份
+- dashboard 與 wallet 都以 `<script src>` 引用同一份 metrics，主題共用 `src/monkey/theme.css`
 - 指標改動必須同步更新 `scripts/test_monkey_metrics.js`
 - 整頁區塊順序以 [page-layout.md](../page-layout.md) 為準
 - 手機版是主要使用情境，斷點為 640px。驗證方式以 [verification.md](../verification.md) 為準

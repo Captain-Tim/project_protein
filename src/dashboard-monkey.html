@@ -10,136 +10,11 @@
 <meta name="apple-mobile-web-app-title" content="Monkey" />
 <meta name="theme-color" content="#070708" />
 <title>Monkey — Tanoi</title>
+<link rel="stylesheet" href="shared/base.css" />
+<link rel="stylesheet" href="shared/dashboard.css" />
+<link rel="stylesheet" href="monkey/theme.css" />
 <style>
-  @property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-  :root {
-    --bg: #070708; --card: #111214; --border: #212328;
-    --ink: #e9ecef; --muted: #7f858e;
-    --accent: #c9f24d; --accent-dim: #7fae35;
-    --person: #ff3b3b;
-    --streak: #ffb648; --streak-bg: #1a1408; --streak-border: #4a3a12;
-    --pos: #34d399; --neg: #f87171;                     /* 漲跌:▲ 進步=綠、▼ 退步=紅 */
-    --hm0: #17191c; --hm1: #2f4419; --hm2: #5f8a26; --hm3: #c9f24d;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.5;
-  }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; min-width: 0; }
-  .row { display: flex; gap: 12px; }
-  .lbl { font-size: 10px; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; }
-  .num { font-family: Consolas, ui-monospace, monospace; font-weight: 700; }
-  .lime { color: var(--accent); }
-  /* 漲跌差值獨佔一行,放在對應主數值下方 */
-  .delta { display: block; font-size: 10px; margin-top: 5px; }
-  .delta.up { color: var(--pos); }
-  .delta.down { color: var(--neg); }
-  .delta.flat { color: var(--muted); }
-
-  header.hero {
-    --ava: 62px;
-    display: flex; align-items: center; gap: 14px;
-    background: radial-gradient(600px 120px at 8% -30%, rgba(255, 59, 59, .25), transparent), #0d0e10;
-    border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
-  }
-  /* 頭像:光暈脈動,點擊放大。hover 掛在外層,生日帽才會一起放大 */
-  .avaWrap { position: relative; display: inline-block; line-height: 0; flex: 0 0 auto;
-    transition: transform .15s; }
-  .avaWrap:hover { transform: scale(1.06); }
-  .avatar { width: var(--ava); height: var(--ava); border-radius: 50%; display: block; object-fit: cover;
-    border: 2px solid var(--person); cursor: zoom-in;
-    animation: avatarPulse 2.2s ease-in-out infinite; }
-  /* 生日帽:只在生日當天顯示。尺寸與位移由 --ava 推導 */
-  .bhat { position: absolute; left: 0; top: 0;
-    width: calc(var(--ava) * .51); font-size: calc(var(--ava) * .4692);
-    line-height: 1; text-align: center; pointer-events: none;
-    transform-origin: 60% 100%;
-    transform: translateY(calc(var(--ava) * -.30)) rotate(-40deg); }
-  @keyframes avatarPulse {
-    0%, 100% { box-shadow: 0 0 13px rgba(255, 59, 59, .35); }
-    50%      { box-shadow: 0 0 19px rgba(255, 59, 59, .8); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .avatar { animation: none; box-shadow: 0 0 16px rgba(255, 59, 59, .5); }
-  }
-
-  /* 放大檢視 */
-  #lightbox { position: fixed; inset: 0; z-index: 100; display: none;
-    align-items: center; justify-content: center; padding: 24px;
-    background: rgba(4, 4, 5, .88); backdrop-filter: blur(6px); cursor: zoom-out; }
-  #lightbox.on { display: flex; }
-  #lightbox img { max-width: min(90vw, 640px); max-height: 86vh; border-radius: 18px;
-    border: 2px solid var(--person); box-shadow: 0 0 60px rgba(255, 59, 59, .45);
-    animation: lbIn .18s ease-out; }
-  @keyframes lbIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
-  #lightbox .close { position: absolute; top: 18px; right: 22px; font-size: 26px; line-height: 1;
-    color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
-  #lightbox .close:hover { color: var(--ink); }
-
-  /* 當日詳情彈窗 */
-  #dayModal { position: fixed; inset: 0; z-index: 110; display: none;
-    align-items: center; justify-content: center; padding: 20px;
-    background: rgba(4, 4, 5, .72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
-  #dayModal.on { display: flex; }
-  #dayModal .dc { position: relative; width: min(92vw, 430px); max-height: 84vh; overflow-y: auto;
-    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-    padding: 20px 20px 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); animation: lbIn .18s ease-out; }
-  #dayModal .dc .close { position: absolute; top: 12px; right: 14px; font-size: 20px; line-height: 1;
-    color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
-  #dayModal .dc .close:hover { color: var(--ink); }
-  .dcDate { font-family: Consolas, ui-monospace, monospace; font-weight: 800; font-size: 21px; letter-spacing: .5px; }
-  .dcWk { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .dcTypes { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
-  .dcType { font-size: 10px; font-weight: 700; letter-spacing: .6px; padding: 3px 9px; border-radius: 99px;
-    color: var(--accent); border: 1px solid var(--accent-dim); background: rgba(255, 255, 255, .02); }
-  .dcSec { margin-top: 15px; }
-  .dcSecT { font-size: 10px; letter-spacing: 1.1px; color: var(--ink); font-weight: 700; margin-bottom: 6px; }
-  .dcEx { padding: 9px 0; border-top: 1px solid var(--border); }
-  .dcEx:first-of-type { border-top: 0; }
-  .dcExName { font-size: 13px; font-weight: 700; }
-  .dcSets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-  .dcSet { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--ink);
-    padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border); }
-  .dcMeta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 6px; }
-  .dcMeta > div { display: flex; align-items: baseline; gap: 4px; }
-  .dcMeta b { font-family: Consolas, ui-monospace, monospace; color: var(--accent); font-weight: 800; font-size: 15px; }
-  .dcMeta span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
-  .dcNote { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.55; white-space: pre-wrap; }
-  .dcNoteMain { font-size: 12px; color: var(--ink); margin-top: 6px; line-height: 1.6; white-space: pre-wrap; }
-  .hmGrid i[data-date] { cursor: pointer; }
-  .hmGrid i[data-date]:hover { outline: 1.5px solid var(--hm3); outline-offset: 1px; }
-
-  .who { font-size: 19px; font-weight: 800; letter-spacing: .5px; }
-  .who i { color: var(--person); font-style: normal; }
-  .streak { margin-left: auto; display: flex; align-items: center; gap: 8px;
-    background: var(--streak-bg); border: 1px solid var(--streak-border); border-radius: 999px; padding: 7px 14px; }
-  .streak .n { font-size: 20px; font-weight: 800; color: var(--streak); font-family: Consolas, monospace; }
-  /* 連續 0 週時整個徽章轉灰 */
-  .streak.zero { background: transparent; border-color: var(--border); }
-  .streak.zero .n { color: var(--muted); }
-  .streak.zero .flame { filter: grayscale(1); opacity: .45; }
-
-  /* TRAINING LOG 的子區塊用細線分段,不做卡中卡。只有 .pr 保留邊框,NEW 光弧畫在邊框上 */
-  .tlSub { font-size: 11px; font-weight: 800; letter-spacing: .9px; color: var(--ink); }
-  .tlSect { margin-top: 11px; }
-  .tlSect + .tlSect { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
-  /* 間距用內距而不是 gap,分隔線才會落在兩格正中間 */
-  .tlRow { display: flex; gap: 0; }
-  .tlRow > div { flex: 1 1 0; min-width: 0; }
-  /* 分隔線掛在圖表格,LAST WORKOUT 的 hover outline 才不會疊成雙線 */
-  .tlRow > .chartCell { padding-right: 22px; border-right: 1px solid var(--border);
-    transition: border-color .12s; }
-  .tlRow > .lwCell { padding: 6px 10px 8px 22px; border-radius: 12px; }
-  /* hover:2px outline 整圈亮起,不佔版面且跟著圓角 */
-  .lwCell.lw { outline: 2px solid transparent; outline-offset: -1px;
-    transition: background-color .12s, outline-color .12s; }
-  .lwCell.lw:hover { transform: none; background: rgba(255, 255, 255, .035);
-    outline-color: var(--accent); }
-  /* hover 時分隔線淡出,避免貼著 outline */
-  .tlRow:has(.lwCell:hover) > .chartCell { border-right-color: transparent; }
-
+  /* Monkey 特有:任務圓環、炸雞券、主色光暈與年份 tab。共用元件在 shared/dashboard.css */
   .ring { width: 92px; height: 92px; border-radius: 50%; flex: 0 0 auto;
     display: flex; align-items: center; justify-content: center; }
   .ring.done { box-shadow: 0 0 18px rgba(201, 242, 77, .45); }
@@ -182,12 +57,6 @@
   #nextCoupon .joy .s { font-size: 12px; line-height: 1; display: inline-block;
     animation: twinkle 1.4s ease-in-out infinite; }
   #nextCoupon .joy .s:last-child { animation-delay: .63s; }
-  @media (prefers-reduced-motion: reduce) {
-    #nextCoupon .chick, #nextCoupon .joy .s { animation: none; }
-  }
-
-  .pr { flex: 1 1 0; min-width: 0; text-align: center; padding: 16px 10px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 16px; position: relative; }
   .pr.new { border-color: var(--accent); box-shadow: 0 0 18px rgba(201, 242, 77, .28); }
   /* NEW 紀錄卡:光弧沿邊框流動 */
   .pr.new::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
@@ -199,82 +68,24 @@
     filter: drop-shadow(0 0 5px var(--accent))
             drop-shadow(0 0 14px rgba(201, 242, 77, .35));
     animation: flowSpin 5.1s linear infinite; }
-  @keyframes flowSpin { to { --ang: 360deg; } }
-  @media (prefers-reduced-motion: reduce) { .pr.new::before { animation: none; } }
-  .pr .t { font-size: 26px; line-height: 1; }
-  .pr .v { font-size: 23px; font-weight: 800; margin-top: 6px; font-family: Consolas, monospace; }
-  .pr .d { font-size: 10px; color: var(--muted); margin-top: 3px; }
-  .pr .tag { position: absolute; top: -8px; right: 10px; background: var(--accent); color: #0a0a0a;
-    font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: .5px; }
 
   /* 柱狀圖:柱體留白,空白週保留淡軌道 */
   /* 長條圖隨同排的 LAST WORKOUT 撐高,88px 為下限 */
   #weeklyDist { display: flex; flex-direction: column; }
   .bars { display: flex; align-items: flex-end; gap: 8px; flex: 1; min-height: 88px; --bw: 22px;
     border-bottom: 1px solid var(--border); }
-  .bars .slot { position: relative; flex: 1 1 0; min-width: 0; height: 100%;
-    display: flex; align-items: flex-end; justify-content: center; }
-  .bars .slot::before { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: var(--bw); height: 100%; border-radius: 4px 4px 0 0; background: rgba(255, 255, 255, .035); }
-  .bars i { position: relative; width: var(--bw); max-width: 100%; border-radius: 4px 4px 0 0;
-    display: block; min-height: 2px; background: transparent; }
-  .bars i.on { background: linear-gradient(180deg, var(--accent), var(--accent-dim)); }
   .bars i.on.cur { box-shadow: 0 0 9px rgba(201, 242, 77, .4); }
-  .barx { display: flex; gap: 8px; font-size: 9px; color: var(--muted); margin-top: 6px; }
-  .barx span { flex: 1 1 0; min-width: 0; text-align: center; }
-
-  /* LAST WORKOUT:整張卡開當日詳情。字級以桌機約 300px 的窄欄為準 */
-  .lw { display: block; text-decoration: none; color: inherit; cursor: pointer;
-    transition: border-color .12s, transform .12s; }
-  .lw:hover { border-color: var(--accent-dim); transform: translateY(-1px); }
-  .lwHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  /* 距今天數號誌。綠用 --pos,主色太常見,當燈號沒有對比 */
-  .lwAgo.fresh { color: var(--pos); }
-  .lwAgo.warn { color: var(--streak); }
-  .lwAgo.stale { color: var(--neg); }
-  .lwName { font-size: 16px; font-weight: 800; letter-spacing: .3px; margin-top: 8px; line-height: 1.35; }
-  .lwDate { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
-  /* 三個主數值均分撐滿 */
-  .lwStats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
-  .lwStats > div { flex: 1 1 0; min-width: 0; }
-  .lwStats .v { font-family: Consolas, ui-monospace, monospace; font-weight: 800;
-    font-size: 20px; color: var(--accent); line-height: 1.15; }
-  /* 選配欄位靠左排,與彈窗 .dcMeta 一致。用留白分段,不加分隔線 */
-  .lwExtra { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .lwExtra > div { display: flex; align-items: baseline; gap: 4px; }
-  .lwExtra b { font-family: Consolas, ui-monospace, monospace; color: var(--ink); font-weight: 800; font-size: 13px; }
-  .lwExtra span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
   /* 破紀錄標籤放不下就換行,不縮字也不截斷 */
   .lwPR { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 800;
     letter-spacing: .4px; color: #0d0e10; background: var(--accent); border-radius: 99px;
     padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
-  .lwFoot { display: flex; justify-content: flex-end; margin-top: 10px; }
-  .lwGo { font-size: 10px; font-weight: 700; letter-spacing: .8px; color: var(--accent); }
-  .lw:hover .lwGo { text-decoration: underline; }
 
   /* 熱力圖在容器內橫向捲動 */
   .hmScroll { overflow-x: auto; padding-bottom: 10px; flex: 1 1 auto; min-width: 0;
     scrollbar-width: thin; scrollbar-color: var(--accent) #15171a; }
-  .hmScroll::-webkit-scrollbar { height: 7px; }
-  .hmScroll::-webkit-scrollbar-track { background: #15171a; border-radius: 99px; }
   .hmScroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--accent-dim), var(--accent));
     border-radius: 99px; box-shadow: 0 0 7px rgba(201, 242, 77, .5); }
-  /* 星期標籤放在捲動容器外,捲動時才不會消失 */
-  .hmBody { display: flex; gap: 6px; align-items: flex-start; }
-  .hmDays { display: grid; grid-template-rows: repeat(7, 13px); gap: 4px; font-size: 9px; color: var(--muted);
-    flex: 0 0 auto; margin-top: 19px; }
-  .hmDays span { display: flex; align-items: center; height: 13px; }
-  .hmGrid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; }
-  .hmGrid i { width: 13px; height: 13px; border-radius: 3px; display: block; background: var(--hm0); }
-  .hmGrid i.l1 { background: var(--hm1); }
-  .hmGrid i.l2 { background: var(--hm2); }
   .hmGrid i.l3 { background: var(--hm3); box-shadow: 0 0 7px rgba(201, 242, 77, .45); }
-  .hmGrid i.empty { background: transparent; }
-  .hmMon { display: grid; grid-auto-flow: column; gap: 4px; font-size: 9px; color: var(--muted);
-    margin-bottom: 5px; }
-  .hmLegend { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted);
-    margin-top: 12px; justify-content: flex-end; }
-  .hmLegend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
   /* 年份切換:窄螢幕時整列往下換行,不去擠壓標題 */
   .hmTabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .hmTab { font: inherit; font-size: 10px; font-weight: 700; letter-spacing: .5px; cursor: pointer;
@@ -283,22 +94,7 @@
   .hmTab:hover { color: var(--ink); border-color: var(--accent-dim); }
   .hmTab.on { color: var(--accent); border-color: var(--accent);
     box-shadow: 0 0 12px rgba(201, 242, 77, .25); }
-
-  #dataErrors { margin-top: 24px; font-size: 12px; color: #ff8a8a;
-    border: 1px solid #4a1414; background: #1a0c0c; border-radius: 12px; padding: 10px 14px; }
-  #dataErrors:empty { display: none; }
-
-  #tip { position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .08s;
-    background: #1a1c20; color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
-    padding: 5px 9px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
-  [data-tip] { cursor: pointer; }
-
   @media (max-width: 640px) {
-    .wrap { padding: 12px 12px 48px; }
-    header.hero { --ava: 52px; gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
-    .who { font-size: 17px; }
-    .streak { margin-left: 0; width: 100%; justify-content: center; margin-top: 10px; }
-    .row { flex-direction: column; }
 
     /* 手機上三個環縮小並排,頂端對齊 */
     .qwrap { flex-direction: row !important; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
@@ -310,28 +106,9 @@
     #wallet .wrow { justify-content: flex-start; }
     .ring { width: 84px; height: 84px; }
     .ring > div { width: 64px; height: 64px; }
-
-    #prBoard { flex-direction: row !important; gap: 8px; }
-    .pr { padding: 12px 4px; }
-    .pr .t { font-size: 20px; }
-    .pr .v { font-size: 17px; }
-    .pr .d { font-size: 9px; }
-    .pr .tag { right: 4px; }
     .pr .lbl { letter-spacing: .3px; }
-
-    /* 手機上 LAST WORKOUT 排在前面(見 page-layout.md),分隔線改到上方 */
-    .tlRow { flex-direction: column; gap: 14px; }
-    .tlRow > .lwCell { order: -1; padding: 6px 0 8px; }
-    .tlRow > .chartCell { padding-right: 0; border-right: 0;
-      padding-top: 13px; border-top: 1px solid var(--border); }
-    /* 手機全寬,字級放大 */
-    .lwName { font-size: 19px; }
-    .lwStats { gap: 22px; }
-    .lwStats .v { font-size: 24px; }
-    .delta { font-size: 11px; }
     /* 手機上長條圖回到固定高度,min-height 一併歸零 */
     .bars { flex: none; min-height: 0; height: 74px; gap: 5px; --bw: 16px; }
-    .barx { gap: 5px; }
   }
 </style>
 </head>
@@ -343,7 +120,7 @@
       <div class="bhat" id="bhat" aria-hidden="true" hidden>👑</div>
     </div>
     <div>
-      <div class="who">MONKEY <i>·</i> TANOI</div>
+      <h1>MONKEY <i>·</i> TANOI</h1>
       <div class="lbl" id="totals" style="margin-top:3px"></div>
     </div>
     <div class="streak" id="streakBadge">
@@ -391,415 +168,31 @@
 /*BUILD_ID_START*//*BUILD_ID_END*/
 </script>
 
-<script id="metrics">
-"use strict";
-(function (w) {
-  const WEEKLY_GOAL = { runs: 3, minutes: 150 };
-  // 炸雞券從這一週開始核發,更早的達標週不回溯。
-  const REWARD_START_WEEK = "2026-07-27";
-
-  // 一天算一次 run:同日多筆 cardio 合併(距離相加、時間相加)。
-  // 殘缺資料進 invalid,不靜默略過
-  function buildDayRuns(sessions) {
-    const byDate = new Map();
-    const invalid = [];
-    (sessions || []).forEach((s) => {
-      const date = s && s.date;
-      (s && s.cardio ? s.cardio : []).forEach((c) => {
-        const min = c && c.duration_min;
-        const km = c && c.distance_km;
-        const okMin = typeof min === "number" && isFinite(min) && min > 0;
-        const okKm = typeof km === "number" && isFinite(km) && km > 0;
-        if (!date || !okMin || !okKm) {
-          invalid.push({
-            date: date || "(no date)",
-            reason: !date ? "missing date" : !okKm ? "missing distance_km" : "missing duration_min",
-          });
-          return;
-        }
-        const cur = byDate.get(date) || { date: date, km: 0, min: 0 };
-        cur.km += km;
-        cur.min += min;
-        byDate.set(date, cur);
-      });
-    });
-    const runs = [...byDate.values()]
-      .map((r) => ({ date: r.date, km: Math.round(r.km * 100) / 100, min: r.min }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-    return { runs: runs, invalid: invalid };
-  }
-
-  // 配速 min/km -> "m:ss"
-  function formatPace(p) {
-    if (typeof p !== "number" || !isFinite(p) || p <= 0) return "—";
-    const mm = Math.floor(p);
-    const ss = Math.round((p - mm) * 60);
-    return ss === 60 ? mm + 1 + ":00" : mm + ":" + String(ss).padStart(2, "0");
-  }
-
-  const DAY = 86400000;
-  const toDate = (s) => new Date(s + "T00:00:00");
-  const toStr = (d) =>
-    d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-
-  // 週一為一週之始
-  function weekStart(dateStr) {
-    const d = toDate(dateStr);
-    const back = (d.getDay() + 6) % 7; // 週一 = 0
-    d.setDate(d.getDate() - back);
-    return toStr(d);
-  }
-  function addDays(dateStr, n) {
-    const d = toDate(dateStr);
-    d.setDate(d.getDate() + n);
-    return toStr(d);
-  }
-
-  function weekAgg(dayRuns) {
-    const map = new Map();
-    dayRuns.forEach((r) => {
-      const k = weekStart(r.date);
-      const cur = map.get(k) || { runs: 0, km: 0, min: 0 };
-      cur.runs += 1;
-      cur.km += r.km;
-      cur.min += r.min;
-      map.set(k, cur);
-    });
-    return map;
-  }
-
-  const isCompleteWeek = (a) => !!a && a.runs >= WEEKLY_GOAL.runs && a.min >= WEEKLY_GOAL.minutes;
-
-  function currentQuest(dayRuns, todayStr) {
-    const ws = weekStart(todayStr);
-    const a = weekAgg(dayRuns).get(ws) || { runs: 0, km: 0, min: 0 };
-    const runsPct = Math.min(1, a.runs / WEEKLY_GOAL.runs);
-    const minutesPct = Math.min(1, a.min / WEEKLY_GOAL.minutes);
-    const weekEnd = addDays(ws, 6);
-    const daysLeft = Math.round((toDate(weekEnd) - toDate(todayStr)) / DAY) + 1;
-    return {
-      weekStart: ws,
-      weekEnd: weekEnd,
-      runs: a.runs,
-      minutes: a.min,
-      km: Math.round(a.km * 100) / 100,
-      runsPct: runsPct,
-      minutesPct: minutesPct,
-      questPct: (runsPct + minutesPct) / 2,
-      complete: isCompleteWeek(a),
-      daysLeft: Math.max(0, daysLeft),
-    };
-  }
-
-  // 連續達標週。本週還沒結束 -> 未達標不算斷,已達標則計入。
-  function streak(dayRuns, todayStr) {
-    const agg = weekAgg(dayRuns);
-    let cursor = weekStart(todayStr);
-    let n = 0;
-    if (isCompleteWeek(agg.get(cursor))) n += 1;
-    cursor = addDays(cursor, -7);
-    while (isCompleteWeek(agg.get(cursor))) {
-      n += 1;
-      cursor = addDays(cursor, -7);
-    }
-    return n;
-  }
-
-  // 達標券由訓練資料推導、不存;特別券來自 grants。兩者以 id 區分,
-  // 對不上的使用或發券紀錄進 problems,由 build 擋下。規則見 monkey-fried-chicken-award.md。
-  function coupons(dayRuns, redemptions, grants) {
-    const byWeek = new Map();
-    dayRuns.forEach((r) => {
-      const k = weekStart(r.date);
-      const arr = byWeek.get(k) || [];
-      arr.push(r);
-      byWeek.set(k, arr);
-    });
-
-    // 取得日是兩項條件首次同時成立的日期,所以逐日累加
-    const earned = new Map();
-    byWeek.forEach((rs, ws) => {
-      if (ws < REWARD_START_WEEK) return;
-      let runs = 0;
-      let min = 0;
-      let on = null;
-      rs.slice()
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .forEach((r) => {
-          runs += 1;
-          min += r.min;
-          if (!on && isCompleteWeek({ runs: runs, min: min })) on = r.date;
-        });
-      if (on) earned.set(ws, on);
-    });
-
-    const problems = [];
-    const issued = new Map();
-    [...earned.keys()].sort().forEach((ws) => {
-      issued.set("quest:" + ws, {
-        id: "quest:" + ws,
-        kind: "quest",
-        week_start: ws,
-        week_end: addDays(ws, 6),
-        earned_on: earned.get(ws),
-        reason: null,
-      });
-    });
-
-    (grants || []).forEach((g) => {
-      const id = g && g.id;
-      const on = g && g.granted_on;
-      const why = g && g.reason;
-      if (!id || !on || !why) {
-        problems.push({ id: id || "(no id)", reason: "grant missing id, granted_on or reason" });
-      } else if (id.indexOf("quest:") === 0) {
-        problems.push({ id: id, reason: "grant id must not start with \"quest:\"" });
-      } else if (issued.has(id)) {
-        problems.push({ id: id, reason: "duplicate grant id" });
-      } else {
-        issued.set(id, {
-          id: id,
-          kind: "special",
-          week_start: null,
-          week_end: null,
-          earned_on: on,
-          reason: why,
-        });
-      }
-    });
-
-    const used = new Map();
-    (redemptions || []).forEach((x) => {
-      const id = x && x.id;
-      const on = x && x.used_on;
-      if (!id || !on) {
-        problems.push({ id: id || "(no id)", reason: "missing id or used_on" });
-      } else if (!issued.has(id)) {
-        problems.push({ id: id, reason: "no such coupon" });
-      } else if (used.has(id)) {
-        problems.push({ id: id, reason: "coupon used twice" });
-      } else if (on < issued.get(id).earned_on) {
-        problems.push({ id: id, reason: "used on " + on + " but earned on " + issued.get(id).earned_on });
-      } else {
-        used.set(id, x);
-      }
-    });
-
-    // 新的在前;同日取得依 id 排序
-    const list = [...issued.values()]
-      .sort((a, b) => (a.earned_on === b.earned_on ? b.id.localeCompare(a.id) : b.earned_on.localeCompare(a.earned_on)))
-      .map((c) => {
-        const u = used.get(c.id);
-        return {
-          id: c.id,
-          kind: c.kind,
-          week_start: c.week_start,
-          week_end: c.week_end,
-          earned_on: c.earned_on,
-          reason: c.reason,
-          status: u ? "used" : "available",
-          used_on: u ? u.used_on : null,
-          note: u && u.note != null ? u.note : null,
-        };
-      });
-
-    return {
-      coupons: list,
-      available: list.filter((c) => c.status === "available").length,
-      used: list.filter((c) => c.status === "used").length,
-      problems: problems,
-    };
-  }
-
-  // 距離門檻:避免短距離衝刺霸占最快配速
-  const MIN_PR_KM = 2;
-  const paceOf = (r) => r.min / r.km;
-
-  function personalRecords(dayRuns) {
-    if (!dayRuns.length) {
-      return {
-        fastestPace: null, longestRun: null, longestTime: null,
-        isNew: { fastestPace: false, longestRun: false, longestTime: false },
-      };
-    }
-    const lastDate = dayRuns[dayRuns.length - 1].date;
-    // 嚴格比較:平手保留較早的紀錄
-    let fp = null, lr = null, lt = null;
-    dayRuns.forEach((r) => {
-      if (r.km >= MIN_PR_KM && (!fp || paceOf(r) < fp.pace)) fp = { pace: paceOf(r), date: r.date, km: r.km };
-      if (!lr || r.km > lr.km) lr = { km: r.km, date: r.date };
-      if (!lt || r.min > lt.min) lt = { min: r.min, date: r.date };
-    });
-    return {
-      fastestPace: fp,
-      longestRun: lr,
-      longestTime: lt,
-      isNew: {
-        fastestPace: !!fp && fp.date === lastDate,
-        longestRun: !!lr && lr.date === lastDate,
-        longestTime: !!lt && lt.date === lastDate,
-      },
-    };
-  }
-
-  // 最近一個訓練日的彙總。直接掃 sessions,純重訓日才不會被跳過
-  function lastWorkout(sessions) {
-    const dates = [...new Set((sessions || []).map((s) => s && s.date).filter(Boolean))].sort();
-    if (!dates.length) return null;
-    const date = dates[dates.length - 1];
-    const day = (sessions || []).filter((s) => s && s.date === date);
-    const cardio = day.reduce((a, s) => a.concat(s.cardio || []), []);
-    const strength = day.reduce((a, s) => a.concat(s.strength || []), []);
-    // 心率、坡度、阻力、卡路里只在當天恰好一筆 cardio 時顯示
-    const only = cardio.length === 1 ? cardio[0] : {};
-    return {
-      date: date,
-      kind: cardio.length ? "cardio" : "strength",
-      names: [...new Set(cardio.length ? cardio.map((c) => c.exercise) : day.map((s) => s.type))],
-      km: Math.round(cardio.reduce((a, c) => a + (c.distance_km || 0), 0) * 100) / 100,
-      min: Math.round(cardio.reduce((a, c) => a + (c.duration_min || 0), 0) * 10) / 10,
-      // 0 是有效值,用 != null 判斷
-      hr: only.avg_hr_bpm,
-      maxhr: only.max_hr_bpm,
-      incline: only.incline_level,
-      res: only.resistance_level,
-      kcal: only.calories_kcal,
-      exCount: strength.length,
-      setCount: strength.reduce((a, e) => a + (e.sets || []).length, 0),
-      exNames: strength.map((e) => e.exercise),
-    };
-  }
-
-  // beforeDate 之前最近一個有 cardio 的日子,作為 ▲▼ 的比較基準
-  function prevCardioDay(sessions, beforeDate) {
-    const byDate = new Map();
-    (sessions || []).forEach((s) => {
-      if (!s || !s.date || s.date >= beforeDate) return;
-      (s.cardio || []).forEach((c) => {
-        const cur = byDate.get(s.date) || { date: s.date, km: 0, min: 0 };
-        cur.km += c.distance_km || 0;
-        cur.min += c.duration_min || 0;
-        byDate.set(s.date, cur);
-      });
-    });
-    const dates = [...byDate.keys()].sort();
-    if (!dates.length) return null;
-    const d = byDate.get(dates[dates.length - 1]);
-    return { date: d.date, km: Math.round(d.km * 100) / 100, min: Math.round(d.min * 10) / 10 };
-  }
-
-  function weeklyDistance(dayRuns, todayStr, n) {
-    n = n || 8;
-    const agg = weekAgg(dayRuns);
-    const cur = weekStart(todayStr);
-    const out = [];
-    for (let i = n - 1; i >= 0; i--) {
-      const ws = addDays(cur, -7 * i);
-      const a = agg.get(ws);
-      out.push({ weekStart: ws, km: a ? Math.round(a.km * 10) / 10 : 0, isCurrent: i === 0 });
-    }
-    return out;
-  }
-
-  const heatmapLevel = (km) => (km <= 0 ? 0 : km <= 3 ? 1 : km <= 6 ? 2 : 3);
-
-  // 熱力圖:把 [fromDate..toDate] 切成一欄一週(週一到週日)
-  // 區間外與未來的格子是 null
-  function heatmapRange(dayRuns, fromDate, toDate, todayStr) {
-    const byDate = new Map(dayRuns.map((r) => [r.date, r]));
-    const lastWeek = weekStart(toDate);
-    const weeks = [];
-    let totalRuns = 0;
-    for (let ws = weekStart(fromDate); ws <= lastWeek; ws = addDays(ws, 7)) {
-      const col = [];
-      for (let d = 0; d < 7; d++) {
-        const date = addDays(ws, d);
-        if (date < fromDate || date > toDate || date > todayStr) { col.push(null); continue; }
-        const r = byDate.get(date);
-        const km = r ? r.km : 0;
-        if (r) totalRuns += 1;
-        col.push({ date: date, km: km, level: heatmapLevel(km) });
-      }
-      weeks.push(col);
-    }
-    return { weeks: weeks, totalRuns: totalRuns, firstDate: fromDate };
-  }
-
-  // RECENT:含今天的最近 365 天
-  const HEATMAP_DAYS = 365;
-  function heatmap(dayRuns, todayStr) {
-    return heatmapRange(dayRuns, addDays(todayStr, -(HEATMAP_DAYS - 1)), todayStr, todayStr);
-  }
-
-  function heatmapYear(dayRuns, year, todayStr) {
-    return heatmapRange(dayRuns, year + "-01-01", year + "-12-31", todayStr);
-  }
-
-  // 年份 tab:最早資料年份到今年,連續列出
-  function heatmapYears(dayRuns, todayStr) {
-    const thisYear = Number(todayStr.slice(0, 4));
-    const first = dayRuns.reduce(
-      (min, r) => Math.min(min, Number(r.date.slice(0, 4))), thisYear);
-    const out = [];
-    for (let y = thisYear; y >= first; y--) out.push(y);
-    return out;
-  }
-
-  w.MonkeyMetrics = {
-    WEEKLY_GOAL: WEEKLY_GOAL,
-    REWARD_START_WEEK: REWARD_START_WEEK,
-    MIN_PR_KM: MIN_PR_KM,
-    weeklyDistance: weeklyDistance,
-    heatmapLevel: heatmapLevel,
-    HEATMAP_DAYS: HEATMAP_DAYS,
-    heatmapRange: heatmapRange,
-    heatmap: heatmap,
-    heatmapYear: heatmapYear,
-    heatmapYears: heatmapYears,
-    buildDayRuns: buildDayRuns,
-    formatPace: formatPace,
-    weekStart: weekStart,
-    addDays: addDays,
-    weekAgg: weekAgg,
-    isCompleteWeek: isCompleteWeek,
-    currentQuest: currentQuest,
-    streak: streak,
-    coupons: coupons,
-    personalRecords: personalRecords,
-    lastWorkout: lastWorkout,
-    prevCardioDay: prevCardioDay,
-  };
-})(typeof window !== "undefined" ? window : this);
-</script>
+<script src="shared/util.js"></script>
+<script src="monkey/metrics.js"></script>
+<script src="shared/ui.js"></script>
 
 <script id="render">
 "use strict";
 (function () {
   const M = window.MonkeyMetrics;
+  const U = window.Util;
   const D = window.WORKOUT_DATA || { sessions: [] };
   const dr = M.buildDayRuns(D.sessions);
   const runs = dr.runs;
-  const invalid = dr.invalid;
-
-  // 本地時區的今天
-  const now = new Date();
-  const TODAY = now.getFullYear() + "-" +
-    String(now.getMonth() + 1).padStart(2, "0") + "-" +
-    String(now.getDate()).padStart(2, "0");
-
+  const TODAY = U.todayStr();
   const el = (id) => document.getElementById(id);
-  const round1 = (n) => Math.round(n * 10) / 10;
-  const plural = (n, word) => n + " " + word + (n === 1 ? "" : "S");
+  const round1 = U.round1;
+  const plural = UI.plural;
 
-  // 生日帽:本地日期等於生日時顯示
-  const PF = window.PROFILE_DATA;
-  if (PF && TODAY.slice(5) === PF.birthday) el("bhat").hidden = false;
+  UI.birthdayHat(TODAY);
+  const openDay = UI.initPage(D.sessions);
 
   // 頁首:累積數字 + streak
   const totalKm = round1(runs.reduce((a, r) => a + r.km, 0));
   const totalMin = runs.reduce((a, r) => a + r.min, 0);
   el("totals").innerHTML =
-    'TOTAL <span class="num lime" style="font-size:13px">' + totalKm + " km</span> · " +
+    'TOTAL <span class="num accent" style="font-size:13px">' + totalKm + " km</span> · " +
     plural(runs.length, "RUN") + " · " + round1(totalMin / 60) + " HRS";
   const streakWeeks = M.streak(runs, TODAY);
   el("streakVal").textContent = streakWeeks;
@@ -816,9 +209,12 @@
     return "background:conic-gradient(var(--accent) 0, var(--accent-dim) " + mid +
       "%, var(--accent) " + p + "%, var(--border) " + p + "% 100%)";
   };
+  const ring = (pct, done, value, label) =>
+    '<div class="ring' + (done ? " done" : "") + '" style="' + ringStyle(pct) + '">' +
+      '<div><div class="v' + (done ? " accent" : "") + '">' + value + "</div>" +
+      '<div class="lbl" style="font-size:9px">' + label + "</div></div></div>";
   const RW = window.REWARDS_DATA || {};
   const wallet = M.coupons(runs, RW.redemptions || [], RW.grants || []);
-  const latest = wallet.coupons[0];
   const thisWeekCoupon = wallet.coupons.find((c) => c.week_start === q.weekStart);
   const gaps = [];
   if (q.runs < G.runs) gaps.push(plural(G.runs - q.runs, "MORE RUN"));
@@ -840,10 +236,10 @@
     '<a id="wallet" href="wallet-monkey.html">' +
       '<div class="wrow">' +
         '<div class="lbl">🍗 FRIED CHICKEN WALLET</div><div class="go">VIEW WALLET ›</div></div>' +
-      '<div class="num lime" style="font-size:26px;margin-top:2px">' + wallet.available +
+      '<div class="num accent" style="font-size:26px;margin-top:2px">' + wallet.available +
         ' <span class="lbl" style="font-size:11px">AVAILABLE</span></div>' +
       // 沒有券時才顯示提示
-      (latest ? "" : '<div class="lbl">Complete a weekly quest to earn your first coupon</div>') +
+      (wallet.coupons.length ? "" : '<div class="lbl">Complete a weekly quest to earn your first coupon</div>') +
     "</a>";
 
   el("quest").innerHTML =
@@ -855,9 +251,7 @@
     "</div>" +
     '<div class="row qwrap" style="margin-top:12px">' +
       '<div class="qcol">' +
-        '<div class="ring' + (q.runsPct >= 1 ? " done" : "") + '" style="' + ringStyle(q.runsPct) + '">' +
-          '<div><div class="v' + (q.runsPct >= 1 ? " lime" : "") + '">' + q.runs + "/" + G.runs + "</div>" +
-          '<div class="lbl" style="font-size:9px">RUNS</div></div></div>' +
+        ring(q.runsPct, q.runsPct >= 1, q.runs + "/" + G.runs, "RUNS") +
         '<div><div class="lbl">RUNS · GOAL ' + G.runs + "</div>" +
           (q.runsPct >= 1
             ? '<div style="font-size:15px;font-weight:700;color:var(--accent)">✓ COMPLETE</div>'
@@ -866,9 +260,7 @@
       "</div>" +
       '<div class="qsep"></div>' +
       '<div class="qcol">' +
-        '<div class="ring' + (q.minutesPct >= 1 ? " done" : "") + '" style="' + ringStyle(q.minutesPct) + '">' +
-          '<div><div class="v' + (q.minutesPct >= 1 ? " lime" : "") + '">' + Math.round(q.minutesPct * 100) + "%</div>" +
-          '<div class="lbl" style="font-size:9px">TIME</div></div></div>' +
+        ring(q.minutesPct, q.minutesPct >= 1, Math.round(q.minutesPct * 100) + "%", "TIME") +
         '<div><div class="lbl">TIME · GOAL ' + G.minutes + " MIN</div>" +
           // 四捨五入,避免浮點殘差
           '<div style="font-size:15px;font-weight:700"><span class="num">' + round1(q.minutes) + "</span>" +
@@ -880,9 +272,7 @@
       "</div>" +
       '<div class="qsep"></div>' +
       '<div class="qcol qprog">' +
-        '<div class="ring' + (q.complete ? " done" : "") + '" style="' + ringStyle(q.questPct) + '">' +
-          '<div><div class="v' + (q.complete ? " lime" : "") + '">' + Math.round(q.questPct * 100) + "%</div>" +
-          '<div class="lbl" style="font-size:9px">QUEST</div></div></div>' +
+        ring(q.questPct, q.complete, Math.round(q.questPct * 100) + "%", "QUEST") +
         '<div class="lbl">QUEST PROGRESS</div>' +
       "</div>" +
     "</div>" +
@@ -890,296 +280,84 @@
 
   // PR 榜
   const pr = M.personalRecords(runs);
-  const prCard = (isNew, icon, value, label, date) =>
-    '<div class="pr' + (isNew ? " new" : "") + '">' +
-      (isNew ? '<span class="tag">NEW!</span>' : "") +
-      '<div class="t">' + icon + "</div>" +
-      '<div class="v' + (isNew ? " lime" : "") + '">' + value + "</div>" +
-      '<div class="lbl" style="margin-top:2px">' + label + "</div>" +
-      '<div class="d">' + date + "</div>" +
-    "</div>";
   el("prBoard").innerHTML =
-    prCard(pr.isNew.fastestPace, "⚡", pr.fastestPace ? M.formatPace(pr.fastestPace.pace) : "—",
+    UI.prCard(pr.isNew.fastestPace, "⚡", pr.fastestPace ? U.formatPace(pr.fastestPace.pace) : "—",
       "FASTEST PACE /km",
       pr.fastestPace ? pr.fastestPace.date + " · " + pr.fastestPace.km + " km" : "no run ≥ " + M.MIN_PR_KM + " km") +
-    prCard(pr.isNew.longestRun, "🥇", pr.longestRun ? pr.longestRun.km + " km" : "—",
+    UI.prCard(pr.isNew.longestRun, "🥇", pr.longestRun ? pr.longestRun.km + " km" : "—",
       "LONGEST RUN", pr.longestRun ? pr.longestRun.date : "—") +
-    prCard(pr.isNew.longestTime, "⏱️", pr.longestTime ? pr.longestTime.min + " min" : "—",
+    UI.prCard(pr.isNew.longestTime, "⏱️", pr.longestTime ? pr.longestTime.min + " min" : "—",
       "LONGEST TIME", pr.longestTime ? pr.longestTime.date : "—");
 
-  // LAST WORKOUT(最近一個訓練日)
+  // WEEKLY DISTANCE(最近 8 週)
+  el("weeklyDist").innerHTML = UI.weeklyDistanceHTML(M.weeklyDistance(runs, TODAY, 8));
+
+  // LAST WORKOUT(最近一個訓練日)。沒有紀錄時隱藏,WEEKLY DISTANCE 撐滿該列
   const lw = M.lastWorkout(D.sessions);
-  const WKDAY_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  function renderLastWorkout() {
-    // 沒有紀錄時隱藏整張卡,WEEKLY DISTANCE 撐滿該列
-    if (!lw) { el("lastWorkout").style.display = "none"; return; }
-
-    const days = Math.round(
-      (new Date(TODAY + "T00:00:00") - new Date(lw.date + "T00:00:00")) / 86400000);
-    const agoText = days === 0 ? "TODAY" : days === 1 ? "YESTERDAY" : days + " DAYS AGO";
-    const agoState = days > 14 ? "stale" : days > 7 ? "warn" : "fresh";
-    const d = new Date(lw.date + "T00:00:00");
-
+  if (!lw) {
+    el("lastWorkout").style.display = "none";
+  } else {
     // 最近一天就是最後一個 cardio 日時才掛 PR 標籤,否則舊 PR 會被貼到純重訓日
     const prDay = runs.length ? runs[runs.length - 1].date : null;
     const prTags = lw.date === prDay
       ? [[pr.isNew.fastestPace, "⚡"], [pr.isNew.longestRun, "🥇"], [pr.isNew.longestTime, "⏱️"]]
-          .filter((x) => x[0])
-          .map((x) => '<span class="lwPR">' + x[1] + " NEW PR</span>").join("")
+          .filter((x) => x[0]).map((x) => UI.prTag(x[1])).join("")
       : "";
-
-    // 第三個參數是漲跌幅,可省略
-    const stat = (v, u, d) =>
-      '<div><div class="v">' + v + '</div><div class="lbl">' + u + "</div>" + (d || "") + "</div>";
     let body;
     if (lw.kind === "cardio") {
       // 與前一個有 cardio 的日子比較
       const p = M.prevCardioDay(D.sessions, lw.date);
-      let kmBit = "", paceBit = "";
-      if (p && p.km > 0) {
-        const dk = Math.round((lw.km - p.km) * 100) / 100;
-        const dsec = Math.round((p.min / p.km - lw.min / lw.km) * 60);
-        // 門檻擋浮點殘差。持平顯示「— 0 單位」,方向只靠 ▲▼ 與顏色
-        kmBit = Math.abs(dk) < 0.01
-          ? '<span class="delta flat">— 0.0 km</span>'
-          : '<span class="delta ' + (dk > 0 ? "up" : "down") + '">' +
-            (dk > 0 ? "▲ " : "▼ ") + Math.abs(dk) + " km</span>";
-        paceBit = Math.abs(dsec) < 1
-          ? '<span class="delta flat">— 0 sec</span>'
-          : '<span class="delta ' + (dsec > 0 ? "up" : "down") + '">' +
-            (dsec > 0 ? "▲ " + dsec : "▼ " + -dsec) + " sec</span>";
-      }
+      const d = p && p.km > 0 ? UI.cardioDeltas(lw, p) : {};
       body = '<div class="lwStats">' +
-        stat(lw.km, "KM", kmBit) + stat(round1(lw.min), "MIN") +
-        stat(fmtPace(lw.min, lw.km), "MIN / KM", paceBit) +
-        "</div>";
-      const extras =
-        (lw.hr != null ? "<div><b>" + lw.hr + "</b><span>BPM</span></div>" : "") +
-        // 最高與平均心率分開顯示,不互相代用
-        (lw.maxhr != null ? "<div><b>" + lw.maxhr + "</b><span>MAX BPM</span></div>" : "") +
-        // 0 是有效值,用 != null 判斷
-        (lw.incline != null ? "<div><b>" + lw.incline + "</b><span>INCLINE</span></div>" : "") +
-        // 阻力 0 也是有效值
-        (lw.res != null ? "<div><b>" + lw.res + "</b><span>RESISTANCE</span></div>" : "") +
-        (lw.kcal != null ? "<div><b>" + lw.kcal + "</b><span>KCAL</span></div>" : "");
-      if (extras) body += '<div class="lwExtra">' + extras + "</div>";
+        UI.lwStat(lw.km, "KM", d.km) + UI.lwStat(round1(lw.min), "MIN") +
+        UI.lwStat(U.paceText(lw.min, lw.km), "MIN / KM", d.pace) +
+        "</div>" + UI.cardioExtras(lw);
     } else {
       body = '<div class="lwStats">' +
-        stat(lw.exCount, plural(lw.exCount, "EXERCISE")) + stat(lw.setCount, plural(lw.setCount, "SET")) +
+        UI.lwStat(lw.exCount, plural(lw.exCount, "EXERCISE")) + UI.lwStat(lw.setCount, plural(lw.setCount, "SET")) +
         "</div>";
       if (lw.exNames.length) {
         body += '<div class="lwExtra"><div><span style="font-size:11px">' +
-          lw.exNames.map(escHtml).join(" · ") + "</span></div></div>";
+          lw.exNames.map(U.esc).join(" · ") + "</span></div></div>";
       }
     }
-
-    el("lastWorkout").innerHTML =
-      '<div class="lwHead"><div class="tlSub">LAST WORKOUT</div>' +
-        '<span class="lbl lwAgo ' + agoState + '">' + agoText + "</span></div>" +
-      '<div class="lwName">' + lw.names.map(escHtml).join(" · ") + prTags + "</div>" +
-      '<div class="lwDate">' + (d.getMonth() + 1) + "/" + d.getDate() +
-        " (" + WKDAY_SHORT[d.getDay()] + ")</div>" +
-      body +
-      '<div class="lwFoot"><span class="lwGo">VIEW DETAIL ›</span></div>';
-
-    // openDayModal 在後面才宣告,包在 callback 裡避免 TDZ
-    el("lastWorkout").addEventListener("click", () => openDayModal(lw.date));
+    el("lastWorkout").innerHTML = UI.lastWorkoutHTML(lw.date, TODAY, lw.names.map(U.esc).join(" · ") + prTags, body);
+    el("lastWorkout").addEventListener("click", () => openDay(lw.date));
   }
-
-  // WEEKLY DISTANCE(最近 8 週)
-  const wd = M.weeklyDistance(runs, TODAY, 8);
-  const maxKm = Math.max(1, ...wd.map((x) => x.km));
-  el("weeklyDist").innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:baseline">' +
-      '<div class="tlSub">WEEKLY DISTANCE</div>' +
-      '<span class="lbl">THIS WEEK <span class="num lime" style="font-size:12px">' +
-        wd[wd.length - 1].km + " km</span></span>" +
-    "</div>" +
-    '<div class="bars" style="margin-top:12px">' +
-      wd.map((x) =>
-        '<span class="slot" data-tip="' + x.weekStart + " · " + x.km + ' km">' +
-        '<i class="' + (x.km > 0 ? "on" : "") + (x.isCurrent ? " cur" : "") + '" style="height:' +
-        Math.max(2, (x.km / maxKm) * 100) + '%"></i></span>').join("") +
-    "</div>" +
-    '<div class="barx">' +
-      wd.map((x) => "<span>" + (x.isCurrent ? "NOW" : x.weekStart.slice(5).replace("-", "/")) + "</span>").join("") +
-    "</div>";
 
   // ACTIVITY 熱力圖
-  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const HM_YEARS = M.heatmapYears(runs, TODAY);
-  const HM_COL = 17; // 13px 格子 + 4px gap,捲動定位用
-
+  const years = M.heatmapYears(runs, TODAY);
   function renderActivity(view) {
     const hm = view === "recent" ? M.heatmap(runs, TODAY) : M.heatmapYear(runs, Number(view), TODAY);
-    const scope = view === "recent" ? "THE PAST " + M.HEATMAP_DAYS + " DAYS" : view;
-
-    let lastMon = -1;
-    const monCells = hm.weeks.map((col, i) => {
-      const first = col.find((c) => c);
-      const d = new Date((first ? first.date : hm.firstDate) + "T00:00:00");
-      const mo = d.getMonth();
-      const show = mo !== lastMon && d.getDate() <= 7; // 該欄的第一格落在月初才標,避免月份標在月中
-      if (show) lastMon = mo;
-      return '<span style="grid-column:' + (i + 1) + '">' + (show ? MON[mo] : "") + "</span>";
-    }).join("");
-
-    const cells = hm.weeks.map((col) =>
-      col.map((c) => c
-        ? '<i class="l' + c.level + '" data-tip="' + c.date + " · " + (c.km ? c.km + " km" : "rest") + '"' + (c.km ? ' data-date="' + c.date + '"' : "") + '></i>'
-        : '<i class="empty"></i>'
-      ).join("")
-    ).join("");
-
-    const tabs = ["recent"].concat(HM_YEARS).map((v) => {
-      const on = String(v) === String(view);
-      return '<button class="hmTab' + (on ? " on" : "") + '" data-view="' + v + '" aria-pressed="' + on + '">' +
-        (v === "recent" ? "RECENT" : v) + "</button>";
-    }).join("");
-
-    const gridCols = "grid-template-columns:repeat(" + hm.weeks.length + ",13px)";
-
-    el("activity").innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">' +
-        '<b style="font-size:13px">ACTIVITY</b>' +
-        '<div class="hmTabs">' + tabs + "</div>" +
-      "</div>" +
-      '<div class="lbl" style="margin:6px 0 12px">' + plural(hm.totalRuns, "RUN") + " IN " + scope + "</div>" +
-      '<div class="hmBody">' +
-        '<div class="hmDays"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>' +
-        '<div class="hmScroll" id="hmScroll">' +
-          '<div class="hmMon" style="' + gridCols + '">' + monCells + "</div>" +
-          '<div class="hmGrid" id="hmGrid" style="' + gridCols + '">' + cells + "</div>" +
-        "</div>" +
-      "</div>" +
-      '<div class="hmLegend">LESS' +
-        '<i style="background:var(--hm0)"></i><i style="background:var(--hm1)"></i>' +
-        '<i style="background:var(--hm2)"></i><i style="background:var(--hm3)"></i>MORE</div>';
-
-    // 含今天的視圖捲到最右,過去年份停在最左
-    const sc = el("hmScroll");
-    const todayCol = hm.weeks.findIndex((col) => col.some((c) => c && c.date === TODAY));
-    sc.scrollLeft = todayCol < 0 ? 0 : Math.max(0, (todayCol + 1) * HM_COL - sc.clientWidth);
+    el("activity").innerHTML = UI.heatmapHTML({
+      weeks: hm.weeks, firstDate: hm.firstDate, view: view, years: years,
+      count: plural(hm.totalRuns, "RUN"),
+      tipFor: (c) => (c.km ? c.km + " km" : "rest"),
+      tabClass: "hmTab", rowClass: "hmTabs",
+    });
+    UI.scrollHeatmap(hm.weeks, TODAY);
   }
-
   renderActivity("recent");
   el("activity").addEventListener("click", (e) => {
     const cell = e.target.closest("[data-date]");
-    if (cell) { openDayModal(cell.dataset.date); return; }
+    if (cell) { openDay(cell.dataset.date); return; }
     const tab = e.target.closest(".hmTab");
     if (tab) renderActivity(tab.dataset.view);
   });
 
   // 資料錯誤顯示在頁面上,不靜默略過
   const errs = [];
-  if (invalid.length) {
-    errs.push("<b>DATA ERROR</b> — " + invalid.length + " incomplete record(s): " +
-      invalid.map((v) => v.date + " (" + v.reason + ")").join(", "));
+  if (dr.invalid.length) {
+    errs.push("<b>DATA ERROR</b> — " + dr.invalid.length + " incomplete record(s): " +
+      dr.invalid.map((v) => v.date + " (" + v.reason + ")").join(", "));
   }
   if (wallet.problems.length) {
     errs.push("<b>COUPON ERROR</b> — " +
       wallet.problems.map((p) => p.id + " (" + p.reason + ")").join(", "));
   }
   if (errs.length) el("dataErrors").innerHTML = errs.join("<br />");
-
-  // 提示框:滑鼠 hover 顯示;觸控裝置點一下顯示、點別處收起
-  const tip = el("tip");
-  if (tip) {
-    let tipEl = null;
-    const placeTip = (x, y) => {
-      tip.style.left = Math.min(x + 12, window.innerWidth - tip.offsetWidth - 6) + "px";
-      tip.style.top = (y + 14) + "px";
-    };
-    const showTip = (target, x, y) => { tipEl = target; tip.textContent = target.getAttribute("data-tip"); tip.style.opacity = "1"; placeTip(x, y); };
-    const hideTip = () => { tipEl = null; tip.style.opacity = "0"; };
-
-    document.addEventListener("mouseover", (e) => { const t = e.target.closest && e.target.closest("[data-tip]"); if (t) showTip(t, e.clientX, e.clientY); });
-    document.addEventListener("mousemove", (e) => { if (tipEl) placeTip(e.clientX, e.clientY); });
-    document.addEventListener("mouseout", (e) => { const t = e.target.closest && e.target.closest("[data-tip]"); if (t && t === tipEl) hideTip(); });
-
-    document.addEventListener("click", (e) => {
-      const t = e.target.closest && e.target.closest("[data-tip]");
-      if (!t) { hideTip(); return; }
-      if (t.hasAttribute("data-date")) { hideTip(); return; }  // 有紀錄的格子改開詳情彈窗
-      if (t === tipEl) { hideTip(); return; }
-      showTip(t, e.clientX, e.clientY);
-    });
-  }
-
-  // 當日詳情彈窗
-  function fmtPace(min, km) {
-    if (!(km > 0) || !(min > 0)) return "—";
-    const p = min / km, mm = Math.floor(p), ss = Math.round((p - mm) * 60);
-    return ss === 60 ? (mm + 1) + ":00" : mm + ":" + String(ss).padStart(2, "0");
-  }
-  const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function dayModalHTML(date) {
-    const day = (D.sessions || []).filter((s) => s.date === date);
-    const d = new Date(date + "T00:00:00");
-    const WK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    const types = [...new Set(day.map((s) => s.type))];
-    let h = '<div class="dc"><button class="close" data-dc-close aria-label="Close">✕</button>';
-    h += '<div class="dcDate">' + (d.getMonth() + 1) + " / " + d.getDate() + "</div>";
-    h += '<div class="dcWk">' + d.getFullYear() + " · " + WK[d.getDay()] + "</div>";
-    h += '<div class="dcTypes">' + types.map((t) => '<span class="dcType">' + escHtml(t) + "</span>").join("") + "</div>";
-    const strength = day.flatMap((s) => s.strength || []);
-    const cardio = day.flatMap((s) => s.cardio || []);
-    if (strength.length) {
-      h += '<div class="dcSec"><div class="dcSecT">STRENGTH</div>';
-      strength.forEach((ex) => {
-        const u = ex.unit || "";
-        h += '<div class="dcEx"><div class="dcExName">' + escHtml(ex.exercise) + "</div>";
-        h += '<div class="dcSets">' + (ex.sets || []).map((st) => '<span class="dcSet">' + st.weight + u + " × " + st.reps + "</span>").join("") + "</div>";
-        if (ex.note) h += '<div class="dcNote">' + escHtml(ex.note) + "</div>";
-        h += "</div>";
-      });
-      h += "</div>";
-    }
-    if (cardio.length) {
-      h += '<div class="dcSec"><div class="dcSecT">CARDIO</div>';
-      cardio.forEach((c) => {
-        h += '<div class="dcEx"><div class="dcExName">' + escHtml(c.exercise) + "</div>";
-        h += '<div class="dcMeta">' +
-          "<div><b>" + c.duration_min + "</b><span>MIN</span></div>" +
-          "<div><b>" + c.distance_km + "</b><span>KM</span></div>" +
-          "<div><b>" + fmtPace(c.duration_min, c.distance_km) + "</b><span>MIN/KM</span></div>" +
-          (c.avg_hr_bpm ? "<div><b>" + c.avg_hr_bpm + "</b><span>BPM</span></div>" : "") +
-          (c.max_hr_bpm ? "<div><b>" + c.max_hr_bpm + "</b><span>MAX BPM</span></div>" : "") +
-          (c.work_speed_kmh != null ? "<div><b>" + c.work_speed_kmh + "</b><span>WORK KM/H</span></div>" : "") +
-          (c.work_min != null ? "<div><b>" + c.work_min + "</b><span>WORK MIN</span></div>" : "") +
-          (c.rest_speed_kmh != null ? "<div><b>" + c.rest_speed_kmh + "</b><span>REST KM/H</span></div>" : "") +
-          (c.rounds != null ? "<div><b>" + c.rounds + "</b><span>ROUNDS</span></div>" : "") +
-          // 0 是有效值,用 != null 判斷
-          (c.incline_level != null ? "<div><b>" + c.incline_level + "</b><span>INCLINE</span></div>" : "") +
-          (c.resistance_level != null ? "<div><b>" + c.resistance_level + "</b><span>RESISTANCE</span></div>" : "") +
-          (c.calories_kcal != null ? "<div><b>" + c.calories_kcal + "</b><span>KCAL</span></div>" : "") +
-        "</div>";
-        if (c.note) h += '<div class="dcNote">' + escHtml(c.note) + "</div>";
-        h += "</div>";
-      });
-      h += "</div>";
-    }
-    const notes = day.map((s) => s.note).filter(Boolean);
-    if (notes.length) h += '<div class="dcSec"><div class="dcSecT">NOTE</div><div class="dcNoteMain">' + notes.map(escHtml).join("\n") + "</div></div>";
-    return h + "</div>";
-  }
-  const dayModal = el("dayModal");
-  const openDayModal = (date) => { if (dayModal) { dayModal.innerHTML = dayModalHTML(date); dayModal.classList.add("on"); document.body.style.overflow = "hidden"; } };
-  const closeDayModal = () => { if (dayModal) { dayModal.classList.remove("on"); document.body.style.overflow = ""; } };
-  if (dayModal) dayModal.addEventListener("click", (e) => { if (e.target === dayModal || (e.target.closest && e.target.closest("[data-dc-close]"))) closeDayModal(); });
-
-  // LAST WORKOUT 需要上面的 escHtml 與 fmtPace,在這裡才渲染以避免 TDZ
-  renderLastWorkout();
-
-  // 頭像放大檢視:點頭像開,點背景/✕/Esc 關
-  const box = el("lightbox");
-  const openBox = () => { box.classList.add("on"); document.body.style.overflow = "hidden"; };
-  const closeBox = () => { box.classList.remove("on"); document.body.style.overflow = ""; };
-  el("avatar").addEventListener("click", openBox);
-  box.addEventListener("click", closeBox);   // 點圖片本身也關閉
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeBox(); closeDayModal(); } });
 })();
 </script>
-<script id="freshness">/*FRESHNESS_START*//*FRESHNESS_END*/</script>
+<script src="shared/freshness.js"></script>
 </body>
 </html>

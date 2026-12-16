@@ -1,4 +1,4 @@
-// 在假的瀏覽器環境裡執行 scripts/freshness.js,驗節流、防無限重載與 BUILD_ID 比對。
+// 在假的瀏覽器環境裡執行 src/shared/freshness.js,驗節流、防無限重載與 BUILD_ID 比對。
 //
 //   node scripts/test_freshness.js
 const fs = require("fs");
@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 // 驗 build 產物,先跑 build.js
 const site = path.join(__dirname, "..", "_site");
 const PAGES = ["index.html", "dashboard-captain.html", "dashboard-monkey.html", "wallet-monkey.html"];
-const CODE = fs.readFileSync(path.join(__dirname, "freshness.js"), "utf8");
+const CODE = fs.readFileSync(path.join(__dirname, "..", "src", "shared", "freshness.js"), "utf8");
 
 // 假的瀏覽器環境。回傳的 h 讓測試可以觸發事件、看有沒有重載、看發了幾次 fetch。
 function harness(opts) {

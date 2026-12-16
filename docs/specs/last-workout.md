@@ -56,7 +56,7 @@ Captain 與 Monkey dashboard 都在 TRAINING LOG 中顯示 LAST WORKOUT，但兩
 - cardio 比較會跳過純重訓日，尋找更早的 cardio 日期
 - 沒有任何 session 時隱藏整張卡，WEEKLY DISTANCE 撐滿該列
 
-相關計算位於 `dashboard-monkey.html` 的 metrics 區塊，並由 `scripts/test_monkey_metrics.js` 覆蓋。
+相關計算位於 `src/monkey/metrics.js`，並由 `scripts/test_monkey_metrics.js` 覆蓋。卡片的共用版面在 `src/shared/ui.js` 的 `lastWorkoutHTML`。
 
 ## Captain
 
