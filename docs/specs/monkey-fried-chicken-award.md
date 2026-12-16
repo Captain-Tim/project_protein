@@ -18,7 +18,7 @@ Monkey 的 weekly quest 達標後取得炸雞券。dashboard 只顯示本週進�
 - 只核發 `REWARD_START_WEEK = "2026-07-27"` 起的達標週，不回溯
 - 永不過期，狀態只有 `available` 與 `used`
 
-達標判定必須沿用 `dashboard-monkey.html` metrics 中的 `weekStart`、`weekAgg` 與 `isCompleteWeek`，不得另寫平行規則。
+達標判定必須沿用 `src/monkey/metrics.js` 中的 `weekStart`、`weekAgg` 與 `isCompleteWeek`，不得另寫平行規則。
 
 ## 持久化資料
 
@@ -77,9 +77,9 @@ Monkey 的 weekly quest 達標後取得炸雞券。dashboard 只顯示本週進�
 
 ## Build 與頁面
 
-- `scripts/build_dashboard.js` 讀取兩份 ledger，呼叫 metrics 驗證，再注入 `REWARDS_DATA`
+- `scripts/build.js` 讀取兩份 ledger，呼叫 metrics 驗證，再注入 `REWARDS_DATA`
 - redemptions ledger 存在但頁面缺少 `REWARDS_DATA` 標記時，build 必須失敗
-- wallet 的 theme、metrics、workout data 與 rewards data 都由 build 從 dashboard 或來源資料同步，不另維護一份規則
+- wallet 與 dashboard 引用同一份 `src/monkey/theme.css` 與 `src/monkey/metrics.js`，workout data 與 rewards data 由 build 注入，不另維護一份規則
 - dashboard 的 quest 卡顯示下一張券的差距、當週取得狀態、可用張數與 wallet 入口
 - wallet 依取得日由新到舊排列，分為 `AVAILABLE` 與 `USED` 兩個 tab
 - 特別券使用獨立徽章與配色

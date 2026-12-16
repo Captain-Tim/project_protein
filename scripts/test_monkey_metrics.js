@@ -1,18 +1,10 @@
-// 執行 dashboard-monkey.html 的 metrics 區塊並驗證所有指標。
+// 驗證 src/monkey/metrics.js 的所有指標。
 //
 //   node scripts/test_monkey_metrics.js
-const fs = require("fs");
-const path = require("path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const HTML = fs.readFileSync(path.join(__dirname, "..", "dashboard-monkey.html"), "utf8");
-const m = HTML.match(/<script id="metrics">([\s\S]*?)<\/script>/);
-if (!m) throw new Error('找不到 <script id="metrics"> 區塊');
-const win = {};
-new Function("window", m[1])(win);
-const M = win.MonkeyMetrics;
-if (!M) throw new Error("metrics 區塊沒有掛上 window.MonkeyMetrics");
+const M = require("./load_scripts.js")("shared/util.js", "monkey/metrics.js").MonkeyMetrics;
 
 const S = (date, entries) => ({ date, type: "Cardio", cardio: entries, note: null });
 const run = (duration_min, distance_km) => ({ exercise: "Running", duration_min, distance_km });

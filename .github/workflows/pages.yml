@@ -8,11 +8,7 @@ on:
     branches: [master]
     paths:
       - 'data/**'
-      - 'dashboard-captain.html'
-      - 'dashboard-monkey.html'
-      - 'wallet-monkey.html'
-      - 'profile/**'
-      - 'icons/**'
+      - 'src/**'
       - 'scripts/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -31,21 +27,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: 資料驗證 + 重建頁面
-        run: |
-          node scripts/build_dashboard.js Captain
-          node scripts/build_dashboard.js Monkey
-      # 有 diff 代表改了 data/ 卻沒重建,或手動改了標記區塊
-      - name: 頁面必須與 data/ 同步
-        run: git diff --exit-code
+      - name: 資料驗證 + 產生 _site
+        run: node scripts/build.js
       - name: 指標邏輯測試
-        run: node scripts/test_monkey_metrics.js
+        run: |
+          node scripts/test_monkey_metrics.js
+          node scripts/test_captain_metrics.js
       - name: 自動更新機制測試
         run: node scripts/test_freshness.js
       - name: _site 完整性
-        run: |
-          node scripts/make_site.js
-          node scripts/check_site_links.js
+        run: node scripts/check_site_links.js
 
   build:
     needs: validate
@@ -56,9 +47,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node scripts/build_dashboard.js Captain
-      - run: node scripts/build_dashboard.js Monkey
-      - run: node scripts/make_site.js
+      - run: node scripts/build.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

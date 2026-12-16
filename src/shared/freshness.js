@@ -1,4 +1,4 @@
-// 頁面端程式,由 build_dashboard.js 注入每一頁的 FRESHNESS 標記區塊。
+// 頁面端程式,每一頁都以 <script src> 引用,build 內嵌。
 // 加到 iOS 主畫面的頁面會一直顯示本機存的舊版。這段在開啟與切回前景時抓線上版本,
 // BUILD_ID 不同就重載。cache:"reload" 會把新頁面寫回快取,reload 才拿得到新版。
 (function () {

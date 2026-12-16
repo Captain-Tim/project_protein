@@ -1,0 +1,206 @@
+/* 兩個 dashboard 共用的元件樣式。人物色由各頁主題的 --person、--person-rgb、--hero-glow 決定;
+   Captain 在卡片上設 --tab-c 換成部位色,沒設就是 --accent */
+@property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.row { display: flex; gap: 12px; }
+/* 漲跌差值獨佔一行,放在對應主數值下方 */
+.delta { display: block; font-size: 10px; margin-top: 5px; }
+.delta.up { color: var(--pos); }
+.delta.down { color: var(--neg); }
+.delta.flat { color: var(--muted); }
+
+/* ---- 頁首 ---- */
+header.hero {
+  --ava: 62px;
+  display: flex; align-items: center; gap: 14px;
+  background: radial-gradient(600px 120px at 8% -30%, var(--hero-glow), transparent), #0d0e10;
+  border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+}
+header.hero h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: .5px; }
+header.hero h1 i { color: var(--person); font-style: normal; }
+/* 頭像:光暈脈動,點擊放大。hover 掛在外層,生日帽才會一起放大 */
+.avaWrap { position: relative; display: inline-block; line-height: 0; flex: 0 0 auto;
+  transition: transform .15s; }
+.avaWrap:hover { transform: scale(1.06); }
+.avatar { width: var(--ava); height: var(--ava); border-radius: 50%; display: block; object-fit: cover;
+  border: 2px solid var(--person); cursor: zoom-in;
+  animation: avatarPulse 2.2s ease-in-out infinite; }
+/* 生日帽:只在生日當天顯示。尺寸與位移由 --ava 推導 */
+.bhat { position: absolute; left: 0; top: 0;
+  width: calc(var(--ava) * .51); font-size: calc(var(--ava) * .4692);
+  line-height: 1; text-align: center; pointer-events: none;
+  transform-origin: 60% 100%;
+  transform: translateY(calc(var(--ava) * -.30)) rotate(-40deg); }
+@keyframes avatarPulse {
+  0%, 100% { box-shadow: 0 0 13px rgba(var(--person-rgb), .35); }
+  50%      { box-shadow: 0 0 19px rgba(var(--person-rgb), .8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar { animation: none; box-shadow: 0 0 16px rgba(var(--person-rgb), .5); }
+}
+.streak { margin-left: auto; display: flex; align-items: center; gap: 8px;
+  background: var(--streak-bg); border: 1px solid var(--streak-border); border-radius: 999px; padding: 7px 14px; }
+.streak .n { font-size: 20px; font-weight: 800; color: var(--streak, var(--accent)); font-family: Consolas, monospace; }
+/* 連續 0 週時整個徽章轉灰 */
+.streak.zero { background: transparent; border-color: var(--border); }
+.streak.zero .n { color: var(--muted); }
+.streak.zero .flame { filter: grayscale(1); opacity: .45; }
+
+/* ---- 頭像放大檢視 ---- */
+#lightbox { position: fixed; inset: 0; z-index: 100; display: none;
+  align-items: center; justify-content: center; padding: 24px;
+  background: rgba(4, 4, 5, .88); backdrop-filter: blur(6px); cursor: zoom-out; }
+#lightbox.on { display: flex; }
+#lightbox img { max-width: min(90vw, 640px); max-height: 86vh; border-radius: 18px;
+  border: 2px solid var(--person); box-shadow: 0 0 60px rgba(var(--person-rgb), .45);
+  animation: lbIn .18s ease-out; }
+@keyframes lbIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+#lightbox .close { position: absolute; top: 18px; right: 22px; font-size: 26px; line-height: 1;
+  color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
+#lightbox .close:hover { color: var(--ink); }
+
+/* ---- 當日詳情彈窗 ---- */
+#dayModal { position: fixed; inset: 0; z-index: 110; display: none;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(4, 4, 5, .72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+#dayModal.on { display: flex; }
+#dayModal .dc { position: relative; width: min(92vw, 430px); max-height: 84vh; overflow-y: auto;
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 20px 20px 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); animation: lbIn .18s ease-out; }
+#dayModal .dc .close { position: absolute; top: 12px; right: 14px; font-size: 20px; line-height: 1;
+  color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
+#dayModal .dc .close:hover { color: var(--ink); }
+.dcDate { font-family: Consolas, ui-monospace, monospace; font-weight: 800; font-size: 21px; letter-spacing: .5px; }
+.dcWk { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.dcTypes { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+.dcType { font-size: 10px; font-weight: 700; letter-spacing: .6px; padding: 3px 9px; border-radius: 99px;
+  color: var(--accent); border: 1px solid var(--accent-dim); background: rgba(255, 255, 255, .02); }
+.dcSec { margin-top: 15px; }
+.dcSecT { font-size: 10px; letter-spacing: 1.1px; color: var(--ink); font-weight: 700; margin-bottom: 6px; }
+.dcEx { padding: 9px 0; border-top: 1px solid var(--border); }
+.dcEx:first-of-type { border-top: 0; }
+.dcExName { font-size: 13px; font-weight: 700; }
+.dcSets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.dcSet { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--ink);
+  padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border); }
+.dcMeta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 6px; }
+.dcMeta > div { display: flex; align-items: baseline; gap: 4px; }
+.dcMeta b { font-family: Consolas, ui-monospace, monospace; color: var(--accent); font-weight: 800; font-size: 15px; }
+.dcMeta span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
+.dcNote { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.55; white-space: pre-wrap; }
+.dcNoteMain { font-size: 12px; color: var(--ink); margin-top: 6px; line-height: 1.6; white-space: pre-wrap; }
+
+/* ---- TRAINING LOG:子區塊用細線分段,不做卡中卡。只有 .pr 保留邊框,NEW 光弧畫在邊框上 ---- */
+.tlSub { font-size: 11px; font-weight: 800; letter-spacing: .9px; color: var(--ink); }
+.tlSect { margin-top: 11px; }
+.tlSect + .tlSect { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+/* 間距用內距而不是 gap,分隔線才會落在兩格正中間 */
+.tlRow { display: flex; gap: 0; }
+.tlRow > div { flex: 1 1 0; min-width: 0; }
+/* 分隔線掛在圖表格,LAST WORKOUT 的 hover outline 才不會疊成雙線 */
+.tlRow > .chartCell { padding-right: 22px; border-right: 1px solid var(--border);
+  transition: border-color .12s; }
+.tlRow > .lwCell { padding: 6px 10px 8px 22px; border-radius: 12px; }
+/* hover:2px outline 整圈亮起,不佔版面且跟著圓角 */
+.lwCell.lw { outline: 2px solid transparent; outline-offset: -1px;
+  transition: background-color .12s, outline-color .12s; }
+.lwCell.lw:hover { transform: none; background: rgba(255, 255, 255, .035);
+  outline-color: var(--tab-c, var(--accent)); }
+/* hover 時分隔線淡出,避免貼著 outline */
+.tlRow:has(.lwCell:hover) > .chartCell { border-right-color: transparent; }
+
+/* PR 卡。NEW 的邊框與光弧顏色由各頁決定 */
+.pr { flex: 1 1 0; min-width: 0; text-align: center; padding: 16px 10px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 16px; position: relative; }
+@keyframes flowSpin { to { --ang: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .pr.new::before { animation: none; } }
+.pr .t { font-size: 26px; line-height: 1; }
+.pr .v { font-size: 23px; font-weight: 800; margin-top: 6px; font-family: Consolas, monospace; }
+.pr .d { font-size: 10px; color: var(--muted); margin-top: 3px; }
+.pr .tag { position: absolute; top: -8px; right: 10px; background: var(--tab-c, var(--accent)); color: #0a0a0a;
+  font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: .5px; }
+
+/* 週距離柱狀圖:柱體留白,空白週保留淡軌道。.bars 的高度由各頁決定 */
+.bars .slot { position: relative; flex: 1 1 0; min-width: 0; height: 100%;
+  display: flex; align-items: flex-end; justify-content: center; }
+.bars .slot::before { content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: var(--bw); height: 100%; border-radius: 4px 4px 0 0; background: rgba(255, 255, 255, .035); }
+.bars i { position: relative; width: var(--bw); max-width: 100%; border-radius: 4px 4px 0 0;
+  display: block; min-height: 2px; background: transparent; }
+.bars i.on { background: linear-gradient(180deg, var(--tab-c, var(--accent)), var(--accent-dim)); }
+.barx { display: flex; gap: 8px; font-size: 9px; color: var(--muted); margin-top: 6px; }
+.barx span { flex: 1 1 0; min-width: 0; text-align: center; }
+
+/* LAST WORKOUT:整張卡開當日詳情。字級以桌機約 300px 的窄欄為準 */
+.lw { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+.lwHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+/* 距今天數號誌,不跟部位色。綠用 --pos,主色太常見,當燈號沒有對比 */
+.lwAgo.fresh { color: var(--pos); }
+.lwAgo.warn { color: #ffb648; }
+.lwAgo.stale { color: var(--neg); }
+.lwName { font-size: 16px; font-weight: 800; letter-spacing: .3px; margin-top: 8px; line-height: 1.35; }
+.lwDate { font-family: Consolas, ui-monospace, monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
+/* 三個主數值均分撐滿 */
+.lwStats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.lwStats > div { flex: 1 1 0; min-width: 0; }
+.lwStats .v { font-family: Consolas, ui-monospace, monospace; font-weight: 800;
+  font-size: 20px; color: var(--tab-c, var(--accent)); line-height: 1.15; }
+/* 選配欄位靠左排,與彈窗 .dcMeta 一致。用留白分段,不加分隔線 */
+.lwExtra { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.lwExtra > div { display: flex; align-items: baseline; gap: 4px; }
+.lwExtra b { font-family: Consolas, ui-monospace, monospace; color: var(--ink); font-weight: 800; font-size: 13px; }
+.lwExtra span { color: var(--muted); font-size: 10px; letter-spacing: .5px; }
+.lwFoot { display: flex; justify-content: flex-end; margin-top: 10px; }
+.lwGo { font-size: 10px; font-weight: 700; letter-spacing: .8px; color: var(--tab-c, var(--accent)); }
+.lw:hover .lwGo { text-decoration: underline; }
+
+/* ---- 提示框 ---- */
+#tip { position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .08s;
+  background: #1a1c20; color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
+  padding: 5px 9px; font-size: 12px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+[data-tip] { cursor: pointer; }
+
+/* ---- ACTIVITY 熱力圖:在容器內橫向捲動,捲軸顏色由各頁決定 ---- */
+.hmScroll { overflow-x: auto; padding-bottom: 10px; flex: 1 1 auto; min-width: 0; scrollbar-width: thin; }
+.hmScroll::-webkit-scrollbar { height: 7px; }
+.hmScroll::-webkit-scrollbar-track { background: #15171a; border-radius: 99px; }
+/* 星期標籤放在捲動容器外,捲動時才不會消失 */
+.hmBody { display: flex; gap: 6px; align-items: flex-start; }
+.hmDays { display: grid; grid-template-rows: repeat(7, 13px); gap: 4px; font-size: 9px; color: var(--muted);
+  flex: 0 0 auto; margin-top: 19px; }
+.hmDays span { display: flex; align-items: center; height: 13px; }
+.hmGrid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; }
+.hmGrid i { width: 13px; height: 13px; border-radius: 3px; display: block; background: var(--hm0); }
+.hmGrid i.l1 { background: var(--hm1); }
+.hmGrid i.l2 { background: var(--hm2); }
+.hmGrid i.empty { background: transparent; }
+.hmGrid i[data-date] { cursor: pointer; }
+.hmGrid i[data-date]:hover { outline: 1.5px solid var(--hm3); outline-offset: 1px; }
+.hmMon { display: grid; grid-auto-flow: column; gap: 4px; font-size: 9px; color: var(--muted); margin-bottom: 5px; }
+.hmLegend { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted);
+  margin-top: 12px; justify-content: flex-end; }
+.hmLegend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+@media (max-width: 640px) {
+  .wrap { padding: 12px 12px 48px; }
+  header.hero { --ava: 52px; gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
+  header.hero h1 { font-size: 17px; }
+  .streak { margin-left: 0; width: 100%; justify-content: center; margin-top: 10px; }
+  .row { flex-direction: column; }
+  #prBoard { flex-direction: row !important; gap: 8px; }
+  .pr { padding: 12px 4px; }
+  .pr .t { font-size: 20px; }
+  .pr .v { font-size: 17px; }
+  .pr .d { font-size: 9px; }
+  .pr .tag { right: 4px; }
+  /* 手機上 LAST WORKOUT 排在前面(見 page-layout.md),分隔線改到上方 */
+  .tlRow { flex-direction: column; gap: 14px; }
+  .tlRow > .lwCell { order: -1; padding: 6px 0 8px; }
+  .tlRow > .chartCell { padding-right: 0; border-right: 0;
+    padding-top: 13px; border-top: 1px solid var(--border); }
+  /* 手機全寬,字級放大 */
+  .lwName { font-size: 19px; }
+  .lwStats { gap: 22px; }
+  .lwStats .v { font-size: 24px; }
+  .delta { font-size: 11px; }
+  .barx { gap: 5px; }
+}

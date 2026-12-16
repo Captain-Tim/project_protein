@@ -2,19 +2,22 @@
 
 零依賴，不裝任何測試框架。改完頁面請照這裡驗，不要憑感覺說「應該沒問題」。
 
+頁面一律先 `node scripts/build.js`，再看 `_site/` 裡的產物。`src/` 的頁面沒有資料，直接開是空的。
+
 ## 指標邏輯（必跑）
 
 ```bash
 node scripts/test_monkey_metrics.js
+node scripts/test_captain_metrics.js
 ```
 
-從 `dashboard-monkey.html` 抽出 `<script id="metrics">` 在 Node 執行並斷言。
+在 Node 載入 `src/shared/util.js` 與兩人各自的 `metrics.js` 並斷言。
 streak、配速加權、day-run 合併這些容易寫錯的地方都靠它。
 
 ## JS 語法快檢（不需瀏覽器）
 
 ```bash
-node -e 'const fs=require("fs");const h=fs.readFileSync("dashboard-captain.html","utf8");const a=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).pop();try{new Function(a);console.log("OK")}catch(e){console.log("ERR",e.message)}'
+node -e 'const h=require("fs").readFileSync("_site/dashboard-captain.html","utf8");[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log("ERR script",i,e.message)}});console.log("done")'
 ```
 
 ## 用 headless Chrome 看實際渲染結果
@@ -47,16 +50,13 @@ echo "$CHROME"   # 空的就是兩個都找不到,先裝或先確認路徑,不�
 
 ### 注入探針看數字
 
-複製成 `_t.html`（已 gitignore），在 `</body>` 前注入探針把要看的數字寫進 `document.title`，
+在 `_site/` 建 `_t.html`（`_site/` 不進 git，下次 build 會清掉），在 `</body>` 前注入探針把要看的數字寫進 `document.title`，
 `--dump-dom` 之後 grep `<title>`，看完刪掉 `_t.html`：
 
 ```bash
 "$CHROME" --headless --disable-gpu --virtual-time-budget=4000 \
-  --dump-dom "file:///<repo>/_t.html" | grep -oE "<title>.*</title>"
+  --dump-dom "file:///<repo>/_site/_t.html" | grep -oE "<title>.*</title>"
 ```
-
-**改複本不改本尊。** 兩個 dashboard 都有 build 標記區塊，直接注入探針會被
-`git diff --exit-code` 抓到。
 
 探針裡如果要等頁面算完再讀值（`setTimeout`），記得配 `--virtual-time-budget`，
 否則 Chrome 會在探針跑完之前就把 DOM 倒出來。
@@ -68,7 +68,7 @@ echo "$CHROME"   # 空的就是兩個都找不到,先裝或先確認路徑,不�
 
 ```bash
 "$CHROME" --headless --disable-gpu \
-  --window-size=1200,1400 --screenshot="out.png" "file:///<repo>/dashboard-monkey.html"
+  --window-size=1200,1400 --screenshot="out.png" "file:///<repo>/_site/dashboard-monkey.html"
 ```
 
 ## 驗手機版：不能用 `--window-size`
@@ -82,7 +82,7 @@ echo "$CHROME"   # 空的就是兩個都找不到,先裝或先確認路徑,不�
 要用 iframe 強制真實寬度（`--allow-file-access-from-files` 才讀得到 iframe 內容）：
 
 ```html
-<!-- _t.html -->
+<!-- _site/_t.html -->
 <iframe id="f" src="dashboard-monkey.html" style="width:393px;height:1400px;border:0"></iframe>
 <script>
 document.getElementById("f").addEventListener("load", function () {
@@ -100,7 +100,7 @@ document.getElementById("f").addEventListener("load", function () {
 ```bash
 "$CHROME" --headless --disable-gpu \
   --allow-file-access-from-files --virtual-time-budget=3000 \
-  --dump-dom "file:///<repo>/_t.html" | grep -oE "<title>.*</title>"
+  --dump-dom "file:///<repo>/_site/_t.html" | grep -oE "<title>.*</title>"
 ```
 
 預期 `overflow=false`。熱力圖的 `#hmGrid` 本來就比視窗寬（它在 `overflow-x:auto` 的容器裡自己捲動），

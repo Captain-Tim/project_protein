@@ -11,7 +11,7 @@
 _*.html
 *.tmp
 
-# make_site.js 的產物
+# build.js 的產物
 _site/
 
 # superpowers brainstorm 工具的暫存檔

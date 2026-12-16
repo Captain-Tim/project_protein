@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- 與 Monkey 共用主畫面圖示 -->
+<link rel="apple-touch-icon" href="icons/monkey-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="🍗 Wallet" />
+<meta name="theme-color" content="#070708" />
+<title>Fried Chicken Wallet — Monkey</title>
+<link rel="stylesheet" href="shared/base.css" />
+<link rel="stylesheet" href="monkey/theme.css" />
+<style>
+  header.hero {
+    background: radial-gradient(600px 120px at 8% -30%, var(--hero-glow), transparent), #0d0e10;
+    border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+  }
+  .back { font-size: 11px; font-weight: 700; letter-spacing: .8px; color: var(--muted);
+    text-decoration: none; }
+  .back:hover { color: var(--ink); }
+  .who { font-size: 19px; font-weight: 800; letter-spacing: .5px; margin-top: 6px; }
+
+  .tabs { display: flex; gap: 6px; margin: 16px 2px 0; }
+  .tab { font: inherit; font-size: 10px; font-weight: 700; letter-spacing: .5px; cursor: pointer;
+    padding: 5px 14px; border-radius: 99px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); transition: color .15s, border-color .15s, box-shadow .15s; }
+  .tab:hover { color: var(--ink); border-color: var(--accent-dim); }
+  .tab.on { color: var(--accent); border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(201, 242, 77, .25); }
+
+  /* 炸雞券:一張一列,票根與內容之間是虛線撕線 */
+  .cpnList { display: grid; gap: 8px; margin-top: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  /* 已使用與可用的券列高一致 */
+  .cpn { position: relative; display: flex; align-items: center; gap: 6px; padding-right: 10px;
+    min-height: 44px; border-radius: 26px; background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); }
+  .cpn .stub { flex: 0 0 44px; align-self: stretch; display: flex; align-items: center;
+    justify-content: center; font-size: 19px;
+    border-right: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); }
+  .cpn .body { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 11px;
+    display: flex; align-items: center; gap: 8px; }
+  /* 日期不能被 note 擠到換行,要縮的是 note */
+  .cpn .body .lbl, .cpn .body .num { white-space: nowrap; flex: 0 0 auto; }
+  /* 已使用:整列灰掉並蓋 USED 戳記;EARNED 與 note 改在 #cpnModal 顯示,手機寬度才放得下。
+     用 CSS 隱藏,重新渲染與 spend() 兩條路徑都適用。.body 保留,它的 flex-grow 把徽章推到最右 */
+  .cpn.used { filter: grayscale(.7); cursor: pointer; }
+  .cpn.used .body { opacity: .55; }
+  .cpn.used .body > .lbl, .cpn.used .body > .note { display: none; }
+  .cpn .stamp { flex: 0 0 auto; font-family: Consolas, ui-monospace, monospace;
+    font-size: 9px; font-weight: 800; letter-spacing: .8px; white-space: nowrap;
+    padding: 3px 8px; border: 2px solid #ff5a5a; border-radius: 4px; color: #ff5a5a; }
+  .cpn .note { font-size: 11px; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  /* 特別券用金色與 SPECIAL 徽章,與達標券(綠)區分 */
+  .cpn.special { border-color: color-mix(in srgb, var(--streak) 55%, var(--border)); }
+  .cpn.special .stub { border-right-color: color-mix(in srgb, var(--streak) 60%, transparent); }
+  /* 徽章在 .body 外,貼在最右、USED 戳記之前 */
+  .cpn.used .badge { opacity: .55; }
+  .cpn .badge { flex: 0 0 auto; font-family: Consolas, ui-monospace, monospace;
+    font-size: 9px; font-weight: 800; letter-spacing: .8px; white-space: nowrap;
+    padding: 2px 7px; border-radius: 999px; color: var(--streak);
+    border: 1px solid color-mix(in srgb, var(--streak) 55%, transparent); background: var(--streak-bg); }
+
+  /* 今天取得的券:光暈一亮一暗,顏色跟著券種。停頓寫在 keyframes 百分比裡 */
+  .cpn { --glow: 201, 242, 77; }
+  .cpn.special { --glow: 255, 182, 72; }
+  @keyframes couponGlow {
+    0%     { box-shadow: 0 0 0 0 rgba(var(--glow), 0); }
+    41.38% { box-shadow: 0 0 61px 11px rgba(var(--glow), .5); }
+    72.41% { box-shadow: 0 0 0 0 rgba(var(--glow), 0); }
+    100%   { box-shadow: 0 0 0 0 rgba(var(--glow), 0); }
+  }
+  .cpn.fresh { animation: couponGlow 2900ms linear infinite; }
+
+  /* 使用動畫:USED 戳記砸下。只是預覽,ledger 不變 */
+  .cpn.tapable { cursor: pointer; }
+  @keyframes couponSlam {
+    0%   { opacity: 0; transform: scale(4.32) rotate(-26deg); }
+    65%  { opacity: 1; transform: scale(.9) rotate(-6deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes couponJolt {
+    0%, 100% { transform: translateX(0); }
+    30%      { transform: translateX(-7px); }
+    70%      { transform: translateX(7px); }
+  }
+  .cpn.go { animation: couponJolt 260ms ease-out 234ms both; }
+  .cpn.go .stamp { animation: couponSlam 312ms cubic-bezier(.3, 1.5, .5, 1) both; }
+
+  /* 就地確認:券上直接浮出 USE? */
+  .ask { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center;
+    justify-content: center; gap: 10px; background: rgba(10, 11, 12, .82);
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    font-size: 11px; font-weight: 800; letter-spacing: 1px; animation: askIn .16s ease-out; }
+  @keyframes askIn { from { opacity: 0; } to { opacity: 1; } }
+  .ask button { font: inherit; font-size: 12px; cursor: pointer; border-radius: 99px;
+    padding: 3px 12px; background: transparent; }
+  .ask .yes { color: #0a0b0c; background: var(--accent); border: 1px solid var(--accent); }
+  .ask .no { color: var(--muted); border: 1px solid var(--border); }
+
+  /* 已使用券的詳情彈窗:點背景或 × 關閉 */
+  #cpnModal { position: fixed; inset: 0; z-index: 110; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(4, 4, 5, .72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+  #cpnModal.on { display: flex; }
+  #cpnModal .cc { position: relative; width: min(92vw, 430px); max-height: 84vh; overflow-y: auto;
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 20px 20px 22px; box-shadow: 0 24px 64px rgba(0, 0, 0, .6);
+    animation: cardIn .18s ease-out; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #cpnModal .cc .close { position: absolute; top: 12px; right: 14px; font-size: 20px; line-height: 1;
+    color: var(--muted); background: none; border: 0; cursor: pointer; font-family: inherit; }
+  #cpnModal .cc .close:hover { color: var(--ink); }
+  .ccTop { display: flex; align-items: center; gap: 12px; }
+  .ccStub { font-size: 30px; line-height: 1; }
+  .ccDate { font-family: Consolas, ui-monospace, monospace; font-weight: 800; font-size: 21px;
+    letter-spacing: .5px; }
+  .ccUsed { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .ccLine { display: flex; align-items: baseline; gap: 8px; }
+  .ccNote { font-size: 12px; color: var(--ink); margin-top: 6px; line-height: 1.6;
+    white-space: pre-wrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cpn.fresh, .cpn.go, .cpn.go .stamp, .ask, #cpnModal .cc { animation: none; }
+  }
+
+  #empty { font-size: 12px; color: var(--muted); margin-top: 16px; text-align: center;
+    padding: 24px 0; }
+
+  @media (max-width: 640px) {
+    /* 用 minmax(0,1fr):nowrap 的內容會把 1fr 撐爆成橫向捲動 */
+    .cpnList { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <a class="back" href="dashboard-monkey.html">‹ MONKEY</a>
+    <div class="who">🍗 FRIED CHICKEN WALLET</div>
+    <div class="lbl" id="totals" style="margin-top:3px"></div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+
+  <div id="dataErrors"></div>
+</div>
+
+<div id="cpnModal"></div>
+
+<script>
+/* 以下標記區塊在 src/ 保持空白,由 scripts/build.js 寫進 _site */
+/*WORKOUT_DATA_START*//*WORKOUT_DATA_END*/
+/*REWARDS_DATA_START*//*REWARDS_DATA_END*/
+/*BUILD_ID_START*//*BUILD_ID_END*/
+</script>
+
+<script src="shared/util.js"></script>
+<script src="monkey/metrics.js"></script>
+
+<script id="render">
+"use strict";
+(function () {
+  const M = window.MonkeyMetrics;
+  const U = window.Util;
+  const el = (id) => document.getElementById(id);
+
+  const dr = M.buildDayRuns((window.WORKOUT_DATA || {}).sessions);
+  const RW = window.REWARDS_DATA || {};
+  const wallet = M.coupons(dr.runs, RW.redemptions || [], RW.grants || []);
+  const available = wallet.coupons.filter((c) => c.status === "available");
+  const used = wallet.coupons.filter((c) => c.status === "used");
+
+  const TODAY = U.todayStr();
+
+  // 這次瀏覽中「用掉」的券,只是預覽。正式兌換要更新 ledger 並重新部署
+  const pending = new Set();
+
+  // 兩個清單都計入 pending,畫面才會一致
+  const availList = () => available.filter((c) => !pending.has(c.id));
+  const usedList = () => used.concat(available.filter((c) => pending.has(c.id)));
+
+  function renderTotals() {
+    el("totals").innerHTML =
+      '<span class="num accent" style="font-size:13px">' + wallet.coupons.length + "</span> EARNED · " +
+      '<span class="num accent" style="font-size:13px">' + availList().length + "</span> AVAILABLE · " +
+      '<span class="num" style="font-size:13px">' + usedList().length + "</span> USED";
+  }
+
+  const VIEWS = [
+    { key: "available", label: "AVAILABLE", list: availList,
+      empty: () => usedList().length ? "All coupons used — go earn another one" :
+        "No coupons yet — complete a weekly quest to earn one" },
+    { key: "used", label: "USED", list: usedList, empty: () => "Nothing used yet" },
+  ];
+
+  function renderTabs(active) {
+    el("tabs").innerHTML = VIEWS.map((v) =>
+      '<button class="tab' + (v.key === active ? " on" : "") + '" data-view="' + v.key + '">' +
+        v.label + " " + v.list().length + "</button>").join("");
+  }
+
+  // note 是自由文字,要跳脫
+  const esc = U.esc;
+
+  // 核發理由不畫在券上
+  const row = (c) => {
+    const spent = pending.has(c.id);
+    const isUsed = c.status === "used" || spent;
+    const stamp = spent ? TODAY.slice(5) : c.status === "used" ? c.used_on.slice(5) : null;
+    return '<div class="cpn' + (isUsed ? " used" : " tapable") +
+      (c.kind === "special" ? " special" : "") +
+      // 今天拿到、還沒用掉的券才發光
+      (!isUsed && c.earned_on === TODAY ? " fresh" : "") + '" data-id="' + esc(c.id) + '">' +
+      '<div class="stub">🍗</div>' +
+      '<div class="body"><span class="lbl">EARNED</span>' +
+        '<span class="num" style="font-size:13px">' + c.earned_on + "</span>" +
+        (c.note ? '<span class="note">' + esc(c.note) + "</span>" : "") +
+      "</div>" +
+      // 徽章放在 .body 外,長 note 才不會把它擠出去
+      (c.kind === "special" ? '<span class="badge">SPECIAL</span>' : "") +
+      // 可用的券不放戳記元素(透明仍佔寬),由 spend() 建立
+      (isUsed ? '<div class="stamp">USED ' + stamp + "</div>" : "") +
+    "</div>";
+  };
+
+  let currentView = "available";
+  function render(key) {
+    currentView = key;
+    const v = VIEWS.find((x) => x.key === key);
+    const list = v.list();
+    el("list").innerHTML = list.length
+      ? '<div class="cpnList">' + list.map(row).join("") + "</div>"
+      : '<div id="empty">' + v.empty() + "</div>";
+  }
+
+  // 點券 -> 確認 -> 蓋章。只是預覽,不寫資料
+  function ask(node, onYes) {
+    if (node.querySelector(".ask")) return;
+    const box = document.createElement("div");
+    box.className = "ask";
+    box.innerHTML = '<span>USE?</span><button class="yes">✓</button><button class="no">✗</button>';
+    node.appendChild(box);
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      e.stopPropagation();
+      box.remove();
+      if (b.classList.contains("yes")) onYes();
+    });
+  }
+
+  function spend(node) {
+    node.classList.remove("fresh", "tapable");
+    const stamp = document.createElement("div");
+    stamp.className = "stamp";
+    stamp.textContent = "USED " + TODAY.slice(5);
+    stamp.style.opacity = 0;
+    node.appendChild(stamp);
+    void node.offsetWidth;
+    node.classList.add("go");
+    setTimeout(() => {
+      node.classList.add("used");
+      // 戳記最終狀態直接設定,關閉動態效果時才會出現
+      stamp.style.opacity = 1;
+      pending.add(node.dataset.id);
+      renderTotals();
+      renderTabs(currentView);
+    }, 234);
+  }
+
+  // 已使用券的詳情彈窗:顯示取得日與 note
+  const cpnModal = el("cpnModal");
+
+  function cpnModalHTML(c) {
+    // 剛預覽用掉的券沒有 used_on,顯示今天
+    const usedOn = pending.has(c.id) ? TODAY : c.used_on;
+    return '<div class="cc">' +
+      '<button class="close" data-cc-close>×</button>' +
+      '<div class="ccTop"><span class="ccStub">🍗</span><div>' +
+        '<div class="ccDate">' + c.earned_on + "</div>" +
+        '<div class="lbl">EARNED</div>' +
+      "</div></div>" +
+      '<div class="ccUsed">' +
+        '<div class="ccLine"><span class="lbl">USED</span>' +
+          '<span class="num" style="font-size:15px">' + usedOn + "</span></div>" +
+        (c.note ? '<div class="ccNote">' + esc(c.note) + "</div>" : "") +
+      "</div>" +
+    "</div>";
+  }
+
+  function openCpnModal(id) {
+    const c = wallet.coupons.find((x) => x.id === id);
+    if (!c || !cpnModal) return;
+    cpnModal.innerHTML = cpnModalHTML(c);
+    cpnModal.classList.add("on");
+    document.body.style.overflow = "hidden";
+  }
+
+  if (cpnModal) {
+    cpnModal.addEventListener("click", (e) => {
+      if (e.target !== cpnModal && !(e.target.closest && e.target.closest("[data-cc-close]"))) return;
+      cpnModal.classList.remove("on");
+      document.body.style.overflow = "";
+    });
+  }
+
+  el("list").addEventListener("click", (e) => {
+    const node = e.target.closest(".cpn.tapable");
+    if (node) { ask(node, () => spend(node)); return; }
+    const usedNode = e.target.closest(".cpn.used");
+    if (usedNode) openCpnModal(usedNode.dataset.id);
+  });
+
+  el("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest(".tab");
+    if (!b) return;
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+    render(b.dataset.view);
+  });
+
+  renderTotals();
+  renderTabs("available");
+  render("available");
+
+  // 資料錯誤顯示在頁面上,不靜默略過
+  const errs = [];
+  if (dr.invalid.length) {
+    errs.push("<b>DATA ERROR</b> — " + dr.invalid.length + " incomplete record(s): " +
+      dr.invalid.map((v) => v.date + " (" + v.reason + ")").join(", "));
+  }
+  if (wallet.problems.length) {
+    errs.push("<b>COUPON ERROR</b> — " +
+      wallet.problems.map((p) => p.id + " (" + p.reason + ")").join(", "));
+  }
+  if (errs.length) el("dataErrors").innerHTML = errs.join("<br />");
+})();
+</script>
+<script src="shared/freshness.js"></script>
+</body>
+</html>

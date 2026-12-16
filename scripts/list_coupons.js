@@ -2,22 +2,18 @@
 //
 //   node scripts/list_coupons.js
 //
-// 發券規則來自 dashboard-monkey.html 的 metrics 區塊,不在這裡重寫。
+// 發券規則來自 src/monkey/metrics.js,不在這裡重寫。
 const fs = require("fs");
 const path = require("path");
 
-const root = path.join(__dirname, "..");
-const dir = path.join(root, "data", "Monkey");
+const dir = path.join(__dirname, "..", "data", "Monkey");
 const readJson = (p, fallback) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : fallback);
 
 const sessions = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => readJson(path.join(dir, f)));
 const ledger = readJson(path.join(dir, "rewards", "redemptions.json"), []);
 const grants = readJson(path.join(dir, "rewards", "grants.json"), []);
 
-const html = fs.readFileSync(path.join(root, "dashboard-monkey.html"), "utf8");
-const win = {};
-new Function("window", html.match(/<script id="metrics">([\s\S]*?)<\/script>/)[1])(win);
-const M = win.MonkeyMetrics;
+const M = require("./load_scripts.js")("shared/util.js", "monkey/metrics.js").MonkeyMetrics;
 
 const result = M.coupons(M.buildDayRuns(sessions).runs, ledger, grants);
 console.log(JSON.stringify({

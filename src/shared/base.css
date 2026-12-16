@@ -1,0 +1,17 @@
+/* 三頁共用的基本樣式。顏色與字型來自各頁的主題變數 */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); line-height: 1.5;
+}
+.wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.lbl { font-size: 10px; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; }
+.num { font-family: Consolas, ui-monospace, monospace; font-weight: 700; }
+/* Captain 在卡片上設 --tab-c 換成部位色,沒設就是主色 */
+.accent { color: var(--tab-c, var(--accent)); }
+
+/* 資料錯誤顯示在頁面上,不靜默略過 */
+#dataErrors { margin-top: 24px; font-size: 12px; color: #ff8a8a;
+  border: 1px solid #4a1414; background: #1a0c0c; border-radius: 12px; padding: 10px 14px; }
+#dataErrors:empty { display: none; }

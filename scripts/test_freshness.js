@@ -1,4 +1,4 @@
-// 在假的瀏覽器環境裡執行 scripts/freshness.js,驗節流、防無限重載與 BUILD_ID 比對。
+// 在假的瀏覽器環境裡執行 src/shared/freshness.js,驗節流、防無限重載與 BUILD_ID 比對。
 //
 //   node scripts/test_freshness.js
 const fs = require("fs");
@@ -6,9 +6,10 @@ const path = require("path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const root = path.join(__dirname, "..");
-const PAGES = ["dashboard-captain.html", "dashboard-monkey.html", "wallet-monkey.html"];
-const CODE = fs.readFileSync(path.join(__dirname, "freshness.js"), "utf8");
+// 驗 build 產物,先跑 build.js
+const site = path.join(__dirname, "..", "_site");
+const PAGES = ["index.html", "dashboard-captain.html", "dashboard-monkey.html", "wallet-monkey.html"];
+const CODE = fs.readFileSync(path.join(__dirname, "..", "src", "shared", "freshness.js"), "utf8");
 
 // 假的瀏覽器環境。回傳的 h 讓測試可以觸發事件、看有沒有重載、看發了幾次 fetch。
 function harness(opts) {
@@ -63,9 +64,9 @@ function harness(opts) {
 // fetch 的 .then 鏈是 microtask,跑完才看得到結果。
 const settle = () => new Promise((r) => setImmediate(r));
 
-test("三個頁面都有 BUILD_ID 標記,值是 12 位小寫 hex", () => {
+test("每個頁面都有 BUILD_ID 標記,值是 12 位小寫 hex", () => {
   PAGES.forEach((f) => {
-    const html = fs.readFileSync(path.join(root, f), "utf8");
+    const html = fs.readFileSync(path.join(site, f), "utf8");
     const m = html.match(/\/\*BUILD_ID_START\*\/window\.BUILD_ID="([0-9a-f]+)";\/\*BUILD_ID_END\*\//);
     assert.ok(m, f + " 沒有 BUILD_ID 標記,或格式跟 build 腳本寫出來的不一致");
     assert.equal(m[1].length, 12, f + " 的 BUILD_ID 長度不是 12");
@@ -195,7 +196,7 @@ test("回應裡找不到 BUILD_ID 標記就不重載(拿到的可能是登入頁
 
 test("比對的是 BUILD_ID 標記區塊,不會誤中 freshness 自己那段 regex 原始碼", async () => {
   // 真實頁面:BUILD_ID 標記在前、freshness 區塊在後,兩邊都含 BUILD_ID 字樣。
-  const realPage = fs.readFileSync(path.join(root, "dashboard-monkey.html"), "utf8");
+  const realPage = fs.readFileSync(path.join(site, "dashboard-monkey.html"), "utf8");
   const stamped = realPage.match(/\/\*BUILD_ID_START\*\/window\.BUILD_ID="([0-9a-f]+)"/)[1];
   const h = harness({ buildId: stamped, remoteBody: realPage });
   h.start();

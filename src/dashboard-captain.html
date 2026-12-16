@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- 只支援加到 iOS 主畫面。狀態列用 black,black-translucent 會蓋住 header -->
+<link rel="apple-touch-icon" href="icons/captain-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Captain" />
+<meta name="theme-color" content="#070708" />
+<title>Captain — Tim</title>
+<link rel="stylesheet" href="shared/base.css" />
+<link rel="stylesheet" href="shared/dashboard.css" />
+<style>
+  /* Captain 特有:主題、課表、部位圓環、動作 tab 與趨勢圖。共用元件在 shared/dashboard.css */
+  :root {
+    --bg: #070708; --card: #111214; --border: #212328;
+    --ink: #e9ecef; --muted: #7f858e; --grid: #2b3038;
+    --accent: #e3b73f; --accent-dim: #a8842a;
+    --person: #38bdf8; --person-rgb: 56, 189, 248;      /* 人物色:取自頭像的冰藍眼睛 */
+    --hero-glow: rgba(56, 189, 248, .32);
+    --streak-bg: #1a1408; --streak-border: #4a3a12;
+    --pos: #34d399; --neg: #f87171;                     /* 漲跌:▲ 進步=綠、▼ 退步=紅 */
+    --c-leg: #60a5fa; --c-shoulder: #34d399; --c-chest: #a78bfa; --c-back: #f472b6; --c-cardio: #fbbf24;
+    --hm0: #17191c; --hm1: #1f5a78; --hm2: #2ea8dd; --hm3: #5cd0ff;
+    --font: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+
+  /* 課表併入 Weekly Quest 卡。只依課表與日期顯示,不讀訓練紀錄 */
+  .pgHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  /* 部位名用等寬字,與頁面其他大數值一致。顏色用卡片層級的 --tab-c */
+  .pgPart { font-family: Consolas, ui-monospace, monospace; font-size: 20px; font-weight: 800;
+    letter-spacing: .4px; line-height: 1.3; color: var(--tab-c, var(--accent)); }
+  .pgDate { margin-bottom: 3px; }
+  .pgPart.rest { color: var(--muted); }
+  /* 休息日保留膠囊列高度,左欄才不會塌陷 */
+  .pgChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; min-height: 37px;
+    padding-bottom: 8px; align-items: center; }
+  /* 強度與動作用同一套膠囊,強度永遠排第一 */
+  .pgChips > div { flex: 0 0 auto; white-space: nowrap; font-size: 11px; font-weight: 700;
+    letter-spacing: .4px; padding: 5px 11px; border-radius: 99px;
+    border: 1px solid var(--tab-c, var(--border)); color: var(--tab-c, var(--muted)); }
+  .pgNote { margin-top: 2px; font-size: 11px; color: var(--muted); line-height: 1.65; }
+  /* 左課表右圓環。不加光暈:光暈保留給 NEW 與本週 */
+  .pgBody { display: flex; margin-top: 11px; }
+  .pgL { flex: 1 1 0; min-width: 0; padding-right: 16px; }
+  .pgR { flex: 1.35 1 0; min-width: 0; padding-left: 16px; border-left: 1px solid var(--border); }
+
+  /* Weekly Quest:三部位圓環,0% 或 100%。顏色由 renderQuest 設在卡片上 */
+  .ring { width: 88px; height: 88px; border-radius: 50%; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center; }
+  .ring.done { box-shadow: 0 0 18px var(--tab-glow, rgba(227, 183, 63, .45)); }
+  .ring > div { width: 68px; height: 68px; border-radius: 50%; background: var(--card);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .v { font-size: 18px; font-weight: 800; font-family: Consolas, monospace; }
+  .qwrap { justify-content: center; flex-wrap: wrap; }
+  .qcol { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1 1 0; min-width: 90px; text-align: center; }
+  .xp { height: 9px; border-radius: 999px; background: #1e2126; overflow: hidden; }
+  .xp > i { display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--xp-dim, var(--accent-dim)), var(--tab-c, var(--accent)));
+    box-shadow: 0 0 10px var(--tab-glow, rgba(227, 183, 63, .6)); }
+
+  /* 動作 tab 與熱力圖年份 tab 共用按鈕樣式 */
+  .tabRow { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabBtn { font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .4px; cursor: pointer;
+    padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); transition: color .15s, border-color .15s, box-shadow .15s; }
+  /* hover 用該 tab 自己的顏色 */
+  .tabBtn:hover { color: var(--ink); border-color: var(--tab-c, var(--accent)); }
+  .tabBtn.on { color: var(--tab-c, var(--accent)); border-color: var(--tab-c, var(--accent));
+    border-width: 2px; padding: 5px 13px; box-shadow: 0 0 12px var(--tab-glow, rgba(227, 183, 63, .25)); }
+  .pr.new { border-color: var(--tab-c, var(--accent)); box-shadow: 0 0 18px var(--tab-glow, rgba(227, 183, 63, .28)); }
+  /* NEW 紀錄卡:光弧沿邊框流動 */
+  .pr.new::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+    pointer-events: none;
+    background: conic-gradient(from var(--ang), transparent 0 55%, var(--tab-c, var(--accent)) 72%,
+      #fff 80%, var(--tab-c, var(--accent)) 88%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    filter: drop-shadow(0 0 5px var(--tab-c, var(--accent)))
+            drop-shadow(0 0 14px var(--tab-glow, rgba(227, 183, 63, .28)));
+    animation: flowSpin 5.1s linear infinite; }
+
+  /* 柱狀圖固定高度 */
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 88px; --bw: 22px;
+    border-bottom: 1px solid var(--border); }
+  .bars i.on.cur { box-shadow: 0 0 9px var(--tab-glow, rgba(227, 183, 63, .28)); }
+  /* 組數明細沿用彈窗的 .dcSet */
+  .lwSetRow { margin-top: 18px; }
+  .lwPR { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; font-weight: 800;
+    letter-spacing: .4px; color: #0a0a0a; background: var(--tab-c, var(--accent)); border-radius: 99px;
+    padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font-family: var(--font); }
+
+  /* 熱力圖捲軸與最高階格子用本頁的藍 */
+  .hmScroll { scrollbar-color: var(--hm3) #15171a; }
+  .hmScroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--hm1), var(--hm3));
+    border-radius: 99px; box-shadow: 0 0 7px rgba(92, 208, 255, .5); }
+  .hmGrid i.l3 { background: var(--hm3); box-shadow: 0 0 7px rgba(92, 208, 255, .5); }
+  @media (max-width: 640px) {
+    /* 手機上課表與圓環改上下排,分隔線改到上方 */
+    .pgBody { flex-direction: column; }
+    .pgL { padding-right: 0; }
+    .pgR { padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1px solid var(--border); }
+    .qwrap { flex-direction: row !important; flex-wrap: wrap; }
+    .ring { width: 76px; height: 76px; }
+    .ring > div { width: 58px; height: 58px; }
+    .bars { height: 74px; gap: 5px; --bw: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="avaWrap">
+      <img class="avatar" id="avatar" src="profile/captain-avatar.jpg" alt="Captain" title="Tap to view" />
+      <div class="bhat" id="bhat" aria-hidden="true" hidden>👑</div>
+    </div>
+    <div>
+      <h1>CAPTAIN <i>·</i> TIM</h1>
+      <div class="lbl" id="totals" style="margin-top:3px"></div>
+    </div>
+    <div class="streak" id="streakBadge">
+      <span class="flame" style="font-size:20px">🔥</span>
+      <div class="n" id="streakVal">0</div>
+      <div class="lbl" style="line-height:1.2">WEEK<br />STREAK</div>
+    </div>
+  </header>
+
+  <div class="card" id="quest" style="margin-top:12px"></div>
+
+  <div class="card" id="trainingLog" style="margin-top:12px">
+    <b style="font-size:13px">TRAINING LOG</b>
+    <div class="tlSect">
+      <div class="tabRow" id="tabs1"></div>
+      <div class="tabRow" id="tabs2" style="margin-top:8px"></div>
+    </div>
+    <div class="tlSect">
+      <div class="tlSub" id="prHeading"></div>
+      <div class="row" id="prBoard" style="margin-top:9px"></div>
+    </div>
+    <div class="tlSect">
+      <div class="tlRow" id="trendRow"></div>
+    </div>
+  </div>
+
+  <div class="card" id="activity" style="margin-top:16px"></div>
+</div>
+
+<div id="lightbox">
+  <button class="close" aria-label="Close">✕</button>
+  <img src="profile/captain.jpg" alt="Captain" />
+</div>
+
+<div id="tip"></div>
+
+<div id="dayModal"></div>
+
+<script>
+/* 以下標記區塊在 src/ 保持空白,由 scripts/build.js 寫進 _site */
+/*WORKOUT_DATA_START*//*WORKOUT_DATA_END*/
+/*PROGRAM_DATA_START*//*PROGRAM_DATA_END*/
+/*PROFILE_DATA_START*//*PROFILE_DATA_END*/
+/*BUILD_ID_START*//*BUILD_ID_END*/
+</script>
+<script src="shared/util.js"></script>
+<script src="shared/ui.js"></script>
+<script src="captain/metrics.js"></script>
+<script>
+"use strict";
+(function () {
+  const U = window.Util;
+  const CM = window.CaptainMetrics;
+  const sessions = CM.sortSessions((window.WORKOUT_DATA || {}).sessions);
+  // 課表。沒有課表檔時為 null,不顯示
+  const PROGRAM = window.PROGRAM_DATA || null;
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const PART_LABEL = { "Leg/Shoulder Day": "Leg/Shoulder", "Chest/Back Day": "Chest/Back", "Cardio": "Cardio" };
+  const TAB_COLOR = { Leg: "var(--c-leg)", Shoulder: "var(--c-shoulder)", Chest: "var(--c-chest)", Back: "var(--c-back)", Cardio: "var(--c-cardio)" };
+  // PR 卡 NEW 光暈,與部位色對應
+  const TAB_GLOW28 = {
+    Leg: "rgba(96, 165, 250, .28)", Shoulder: "rgba(52, 211, 153, .28)", Chest: "rgba(167, 139, 250, .28)",
+    Back: "rgba(244, 114, 182, .28)", Cardio: "rgba(251, 191, 36, .28)",
+  };
+
+  const { round2, esc } = U;
+  const svgEl = (t, a, txt) => { const e = document.createElementNS(SVGNS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  const svg = (w, h) => svgEl("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h });
+
+  let chartSeq = 0;
+
+  // 重量趨勢:X 軸是該動作出現過的每次訓練
+  function lineChart(points, color) {
+    // viewBox 寬 480:卡片撐寬時,高度與字級才不會跟著放太大
+    const W = 480, H = 128, P = { l: 38, r: 12, t: 14, b: 24 };
+    const s = svg(W, H);
+    if (!points.length) return s;
+    const n = points.length, ys = points.map((p) => p.y);
+    let yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const pad = (yMax - yMin) * 0.15 || Math.max(1, yMax * 0.1);
+    yMin = Math.max(0, yMin - pad); yMax += pad;
+    const X = (i) => P.l + (n <= 1 ? 0.5 : i / (n - 1)) * (W - P.l - P.r);
+    const Y = (y) => H - P.b - (yMax === yMin ? 0.5 : (y - yMin) / (yMax - yMin)) * (H - P.t - P.b);
+    const baseY = H - P.b;
+    // 映射上下留 15%,與格線選值是兩件事
+    CM.gridValues(ys, Y).forEach((v) => {
+      s.appendChild(svgEl("line", { x1: P.l, y1: Y(v), x2: W - P.r, y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+      s.appendChild(svgEl("text", { x: P.l - 5, y: Y(v) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--muted)" }, "" + round2(v)));
+    });
+    const every = Math.max(1, Math.ceil(n / 8));
+    points.forEach((p, i) => { if (i % every === 0 || i === n - 1) s.appendChild(svgEl("text", { x: X(i), y: H - 10, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" }, p.label)); });
+    if (n > 1) {
+      const pos = points.map((p, i) => [X(i), Y(p.y)]);
+      const curve = CM.smoothPath(pos);
+      const gradId = "trendFill" + (chartSeq++);
+      const defs = svgEl("defs");
+      const grad = svgEl("linearGradient", { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
+      grad.appendChild(svgEl("stop", { offset: "0", "stop-color": color, "stop-opacity": .3 }));
+      grad.appendChild(svgEl("stop", { offset: "1", "stop-color": color, "stop-opacity": 0 }));
+      defs.appendChild(grad);
+      s.appendChild(defs);
+      s.appendChild(svgEl("path", { d: curve + " L " + pos[n - 1][0] + " " + baseY + " L " + pos[0][0] + " " + baseY + " Z", fill: "url(#" + gradId + ")", stroke: "none" }));
+      s.appendChild(svgEl("path", { d: curve, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    }
+    points.forEach((p, i) => {
+      const cx = X(i), cy = Y(p.y), isLast = i === n - 1;
+      if (isLast) {
+        const ring = svgEl("circle", { cx, cy, r: 3.5, fill: "none", stroke: color, "stroke-width": 1.5 });
+        ring.appendChild(svgEl("animate", { attributeName: "r", values: "3.5;10", dur: "1.4s", repeatCount: "indefinite" }));
+        ring.appendChild(svgEl("animate", { attributeName: "opacity", values: "0.7;0", dur: "1.4s", repeatCount: "indefinite" }));
+        s.appendChild(ring);
+      }
+      const c = svgEl("circle", { cx, cy, r: isLast ? 4 : 3.2, fill: color });
+      c.setAttribute("data-tip", p.tip);
+      s.appendChild(c);
+    });
+    return s;
+  }
+
+  // isNew 由 personalRecords 決定,這裡不另算
+  const CARDIO_PR_CARD = {
+    fastestPace: (pr) => ["⚡", pr.fastestPace ? U.formatPace(pr.fastestPace.pace) : "—", "FASTEST PACE /km",
+      pr.fastestPace ? pr.fastestPace.date + " · " + pr.fastestPace.km + " km" : "no run ≥ " + CM.MIN_PR_KM + " km"],
+    mostCalories: (pr) => ["⛽", pr.mostCalories ? pr.mostCalories.kcal + " kcal" : "—", "MOST CALORIES",
+      pr.mostCalories ? pr.mostCalories.date : "no kcal logged"],
+    longestRun: (pr, spec) => ["🥇", pr.longestRun ? pr.longestRun.km + " km" : "—", spec.distLabel,
+      pr.longestRun ? pr.longestRun.date : "—"],
+    longestTime: (pr) => ["⏱️", pr.longestTime ? pr.longestTime.min + " min" : "—", "LONGEST TIME",
+      pr.longestTime ? pr.longestTime.date : "—"],
+    topSpeed: (pr) => ["🚀", pr.topSpeed ? pr.topSpeed.kmh + " km/h" : "—", "TOP SPEED",
+      pr.topSpeed ? pr.topSpeed.date : "no interval speed logged"],
+    // 🔥 代表 streak,所以 MOST CALORIES 用 ⛽
+    longestWeekStreak: (pr) => ["🔥", pr.longestWeekStreak ? pr.longestWeekStreak.weeks + " wk" : "—", "LONGEST STREAK",
+      pr.longestWeekStreak ? "through " + pr.longestWeekStreak.endWeek : "—"],
+  };
+
+  // ================= Render =================
+  const TODAY = U.todayStr();
+  const $ = (id) => document.getElementById(id);
+
+  UI.birthdayHat(TODAY);
+  const openDay = UI.initPage(sessions);
+
+  let curPart = sessions.length ? CM.partOfLastSession(sessions) : "Cardio";
+  let curExercise = CM.mostRecentExerciseIn(sessions, curPart);
+
+  function renderHeader() {
+    $("totals").textContent = sessions.length + " SESSIONS · " + sessions[0].date + " → " + sessions[sessions.length - 1].date;
+    const weeks = CM.partStreak(sessions, TODAY);
+    $("streakVal").textContent = weeks;
+    $("streakBadge").classList.toggle("zero", weeks === 0);
+  }
+
+  function renderQuest() {
+    // 整張卡用本頁的藍(--hm3),課表與 Quest 共用同一組顏色
+    $("quest").style.setProperty("--tab-c", "var(--hm3)");
+    $("quest").style.setProperty("--tab-glow", "rgba(92, 208, 255, .34)");
+    $("quest").style.setProperty("--xp-dim", "var(--hm1)");
+
+    const q = CM.currentPartQuest(sessions, TODAY);
+    const ring = (part) => {
+      const done = q.parts[part];
+      const pct = done ? 100 : 0;
+      return '<div class="qcol">' +
+        '<div class="ring' + (done ? " done" : "") + '" style="background:conic-gradient(var(--tab-c, var(--accent)) 0 ' + pct + '%, var(--border) ' + pct + '% 100%)">' +
+          '<div><div class="v' + (done ? " accent" : "") + '">' + (done ? "✓" : "—") + "</div></div></div>" +
+        '<div class="lbl">' + PART_LABEL[part].toUpperCase() + "</div>" +
+      "</div>";
+    };
+    const rings = '<div class="row qwrap" style="margin-top:12px">' + CM.WEEKLY_PARTS.map(ring).join("") + "</div>";
+    const daysLeft = q.daysLeft + " DAY" + (q.daysLeft === 1 ? "" : "S") + " LEFT";
+    const progress =
+      '<div style="margin-top:14px">' +
+        '<div class="lbl">QUEST PROGRESS · ' + q.doneCount + "/3 PARTS</div>" +
+        '<div class="xp" style="margin-top:7px"><i style="width:' + (q.questPct * 100).toFixed(1) + '%"></i></div>' +
+      "</div>";
+
+    // 沒有課表時標題只有 WEEKLY QUEST 與本週日期範圍
+    if (!PROGRAM) {
+      $("quest").innerHTML =
+        '<div class="pgHead">' +
+          '<div style="display:flex;align-items:baseline;gap:8px">' +
+            '<b style="font-size:13px">WEEKLY QUEST</b>' +
+            '<span class="lbl">' + q.weekStart + " → " + q.weekEnd + "</span>" +
+          "</div>" +
+          '<div class="lbl">' + daysLeft + "</div>" +
+        "</div>" + rings + progress;
+      return;
+    }
+
+    // 有課表時標題合併,只留 DAYS LEFT;今天日期放在課表上方
+    const p = CM.programFor(PROGRAM, TODAY);
+    const isRest = !p;
+    const chips = [];
+    if (!isRest) {
+      // 強度排第一,跟動作用同一套膠囊樣式,區分只靠排序
+      if (p.variant) chips.push(p.variant);
+      (p.exercises || []).forEach((e) => chips.push(e));
+    }
+
+    $("quest").innerHTML =
+      '<div class="pgHead">' +
+        '<b style="font-size:13px">DAILY TASK &amp; WEEKLY QUEST</b>' +
+        '<div class="lbl">' + daysLeft + "</div>" +
+      "</div>" +
+      '<div class="pgBody">' +
+        '<div class="pgL">' +
+          '<div class="lbl pgDate">' + U.md(TODAY) + " " + U.WEEKDAY[U.toDate(TODAY).getDay()] + "</div>" +
+          '<div class="pgPart' + (isRest ? " rest" : "") + '">' +
+            (isRest ? "Rest Day" : esc(p.part.replace("/", " / "))) +
+          "</div>" +
+          '<div class="pgChips">' + chips.map((c) => "<div>" + esc(c) + "</div>").join("") + "</div>" +
+          (!isRest && p.note ? '<div class="pgNote">' + esc(p.note) + "</div>" : "") +
+        "</div>" +
+        '<div class="pgR">' + rings + "</div>" +
+      "</div>" + progress;
+  }
+
+  function renderTabs() {
+    $("tabs1").innerHTML = CM.TAB_PARTS.map((p) =>
+      '<button class="tabBtn' + (p === curPart ? " on" : "") + '" data-part="' + p + '" style="--tab-c:' + TAB_COLOR[p] + '">' + p + "</button>"
+    ).join("");
+    $("tabs2").innerHTML = CM.exercisesFor(sessions, curPart).map((name) =>
+      '<button class="tabBtn' + (name === curExercise ? " on" : "") + '" data-ex="' + name + '" style="--tab-c:' + TAB_COLOR[curPart] + '">' + name + "</button>"
+    ).join("");
+  }
+
+  // LAST WORKOUT:選中動作的最近一次
+  function lastWorkoutCard(last, prev, isCardio, prTags) {
+    if (!last) return "";
+    const lwStat = UI.lwStat, lwDelta = UI.delta;
+    let body;
+
+    if (isCardio) {
+      const d = prev && prev.km > 0 && last.km > 0 ? UI.cardioDeltas(last, prev) : {};
+      let speedBit = "";
+      if (prev && prev.speed != null && last.speed != null) {
+        speedBit = lwDelta(round2(last.speed - prev.speed), 0.01,
+          (v) => "▲ " + v + " km/h", (v) => "▼ " + v + " km/h", "— 0.0 km/h");
+      }
+      // 有衝刺速度(HIIT)時第三欄顯示衝刺速度,其他有氧顯示配速
+      const third = last.speed != null
+        ? lwStat(last.speed, "KM / H", speedBit)
+        : lwStat(U.paceText(last.min, last.km), "MIN / KM", d.pace);
+      body = '<div class="lwStats">' +
+        lwStat(last.km, "KM", d.km) + lwStat(round2(last.min), "MIN") + third +
+        "</div>" + UI.cardioExtras(last);
+    } else {
+      // 單位跟著資料,不寫死
+      const U = (last.unit || "").toUpperCase();
+      let wBit = "", volBit = "";
+      if (prev) {
+        wBit = lwDelta(round2(last.maxWeight - prev.maxWeight), 0.01,
+          (v) => "▲ " + v + " " + last.unit, (v) => "▼ " + v + " " + last.unit, "— 0 " + last.unit);
+        volBit = lwDelta(last.volume - prev.volume, 1,
+          (v) => "▲ " + v + " vol", (v) => "▼ " + v + " vol", "— 0 vol");
+      }
+      body = '<div class="lwStats">' +
+        lwStat(last.maxWeight, "MAX " + U, wBit) + lwStat(last.setCount, "SETS") +
+        lwStat(last.volume, "VOLUME " + U, volBit) +
+        "</div>";
+      body += '<div class="lwSetRow"><div class="dcSets">' +
+        (last.sets || []).map((st) => '<span class="dcSet">' + st.weight + last.unit + " × " + st.reps + "</span>").join("") +
+        "</div></div>";
+    }
+
+    // data-date 交給 body 的委派開當日詳情;卡片每次切 tab 重建,不自己綁 listener
+    return '<div class="lw lwCell" id="lastWorkout" data-date="' + last.date + '" style="flex:0.9">' +
+      UI.lastWorkoutHTML(last.date, TODAY, esc(curExercise || "") + (prTags || ""), body) +
+    "</div>";
+  }
+
+  function renderContent() {
+    const isCardio = curPart === "Cardio";
+    $("prHeading").textContent = "🏆 PERSONAL RECORDS";
+    // 部位色設在卡片上一次;tab 按鈕各自帶 inline 值
+    $("trainingLog").style.setProperty("--tab-c", TAB_COLOR[curPart]);
+    $("trainingLog").style.setProperty("--tab-glow", TAB_GLOW28[curPart]);
+
+    if (isCardio) {
+      const runs = CM.buildDayRuns(sessions, curExercise);
+      const pr = CM.personalRecords(runs);
+      const prSpec = CM.cardioPRSpec(curExercise);
+      const prCards = prSpec.keys.map((k) => [k, CARDIO_PR_CARD[k](pr, prSpec)]);
+      $("prBoard").innerHTML =
+        prCards.map(([k, c]) => UI.prCard(pr.isNew[k], c[0], c[1], c[2], c[3])).join("");
+
+      // 破紀錄標籤與圖示都取自 personalRecords 的定義
+      const cardioTags = prCards
+        .filter(([k]) => pr.isNew[k])
+        .map(([, c]) => UI.prTag(c[0]))
+        .join("");
+      const lwHTML = lastWorkoutCard(runs[runs.length - 1], runs[runs.length - 2], true, cardioTags);
+      $("trendRow").innerHTML =
+        '<div class="chartCell" id="weeklyDist" style="flex:2.3">' +
+          UI.weeklyDistanceHTML(U.weeklyDistance(runs, TODAY, 8)) +
+        "</div>" + lwHTML;
+    } else {
+      const stats = CM.strengthSessionStats(sessions, curExercise);
+      const weightPR = CM.strengthWeightPR(stats);
+      const volumePR = CM.strengthVolumePR(stats);
+      const streak = CM.strengthWeeklyStreak(sessions, curExercise);
+      $("prBoard").innerHTML =
+        UI.prCard(!!(weightPR && weightPR.isNew), "🏋️", weightPR ? weightPR.weight + " " + weightPR.unit : "—",
+          "MAX WEIGHT · SET", weightPR ? weightPR.date : "—") +
+        UI.prCard(!!(volumePR && volumePR.isNew), "💪", volumePR ? volumePR.volume + " " + volumePR.unit : "—",
+          "MAX VOLUME · SESSION", volumePR ? volumePR.date : "—") +
+        UI.prCard(!!(streak && streak.isNew), "🔥", streak ? streak.weeks + " WK" + (streak.weeks === 1 ? "" : "S") : "—",
+          "WEEKLY STREAK", streak ? streak.recordWeek : "—");
+
+      const recent = stats.slice(-CM.TREND_SESSIONS);
+      const points = recent.map((r) => ({ label: U.md(r.date), y: r.maxWeight, tip: r.date + "：" + r.maxWeight + " " + r.unit }));
+
+      const strengthTags =
+        (weightPR && weightPR.isNew ? UI.prTag("🏋️") : "") +
+        (volumePR && volumePR.isNew ? UI.prTag("💪") : "");
+      const lwHTML = lastWorkoutCard(stats[stats.length - 1], stats[stats.length - 2], false, strengthTags);
+      // cardio 與 strength 的 flex 比一致(2.3 : 0.9),切換時右欄不跳寬度
+      $("trendRow").innerHTML =
+        '<div class="chartCell" id="weightTrendCard" style="flex:2.3">' +
+          '<div class="tlSub">' + (curExercise || "").toUpperCase() + " TREND</div>" +
+          '<div class="lbl" style="margin:2px 0 8px">LAST ' + points.length + " SESSION" + (points.length === 1 ? "" : "S") + "</div>" +
+        "</div>" + lwHTML;
+      if (points.length) $("weightTrendCard").appendChild(lineChart(points, TAB_COLOR[curPart]));
+    }
+  }
+
+  function renderActivity(view) {
+    const byDate = CM.buildDayActivity(sessions);
+    const hm = view === "recent"
+      ? CM.heatmapRange(byDate, ...U.recentRange(TODAY), TODAY)
+      : CM.heatmapRange(byDate, ...U.yearRange(Number(view)), TODAY);
+    $("activity").style.setProperty("--tab-c", "var(--hm3)");
+    $("activity").style.setProperty("--tab-glow", "rgba(92, 208, 255, .25)");
+    $("activity").innerHTML = UI.heatmapHTML({
+      weeks: hm.weeks, firstDate: hm.firstDate, view: view,
+      years: U.heatmapYears([...byDate.keys()], TODAY),
+      count: UI.plural(hm.totalDays, "TRAINING DAY"),
+      tipFor: (c) => (c.count ? c.types.join("/") : "rest"),
+      tabClass: "tabBtn", rowClass: "tabRow",
+    });
+    UI.scrollHeatmap(hm.weeks, TODAY);
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderQuest();
+    renderTabs();
+    renderContent();
+  }
+
+  if (sessions.length) {
+    renderAll();
+    renderActivity("recent");
+
+    document.body.addEventListener("click", (e) => {
+      const cell = e.target.closest("[data-date]");
+      if (cell) { openDay(cell.dataset.date); return; }
+      const partBtn = e.target.closest("[data-part]");
+      if (partBtn) { curPart = partBtn.dataset.part; curExercise = CM.mostRecentExerciseIn(sessions, curPart); renderTabs(); renderContent(); return; }
+      const exBtn = e.target.closest("[data-ex]");
+      if (exBtn) { curExercise = exBtn.dataset.ex; renderTabs(); renderContent(); return; }
+      const viewBtn = e.target.closest("[data-view]");
+      if (viewBtn) renderActivity(viewBtn.dataset.view);
+    });
+  } else {
+    $("totals").textContent = "No data.";
+  }
+
+})();
+</script>
+<script src="shared/freshness.js"></script>
+</body>
+</html>

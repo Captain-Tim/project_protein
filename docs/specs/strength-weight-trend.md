@@ -36,7 +36,7 @@ Captain 頁選中重訓動作時，`#weightTrendCard` 顯示該動作最近的�
 
 ## 驗證
 
-Captain 的計算函式目前未匯出成可直接執行的 metrics 測試。修改後除完整 validate 外，依 [verification.md](../verification.md) 檢查：
+取樣數、格線選值與曲線控制點位於 `src/captain/metrics.js`（`TREND_SESSIONS`、`gridValues`、`smoothPath`），由 `scripts/test_captain_metrics.js` 覆蓋。修改後除完整 validate 外，依 [verification.md](../verification.md) 檢查：
 
 - y 軸標籤都來自實際重量
 - x 軸日期數與取樣規則一致

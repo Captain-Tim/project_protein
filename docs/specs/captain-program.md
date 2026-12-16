@@ -59,7 +59,7 @@ A／B 依日曆持續交替，不因漏練或補記而停住。
 
 ## Build 與頁面
 
-- `scripts/build_dashboard.js` 驗證結構並注入 `window.PROGRAM_DATA`
+- `scripts/build.js` 驗證結構並注入 `window.PROGRAM_DATA`
 - 課表資料存在但頁面缺少 `PROGRAM_DATA` 標記時，build 必須失敗
 - 沒有課表檔時注入 `null`，Captain 頁退回只有 WEEKLY QUEST 的版面
 - 有課表時，`#quest` 顯示 `DAILY TASK & WEEKLY QUEST`
@@ -77,6 +77,7 @@ A／B 依日曆持續交替，不因漏練或補記而停住。
 ## 維護入口
 
 - 課表資料：`data/Captain/program/current.json`
-- 驗證與注入：`scripts/build_dashboard.js`
-- 循環與渲染：`dashboard-captain.html`
+- 驗證與注入：`scripts/build.js`
+- 循環算法：`src/captain/metrics.js` 的 `cycleFor` 與 `programFor`，由 `scripts/test_captain_metrics.js` 覆蓋
+- 渲染：`src/dashboard-captain.html`
 - 手機驗證：[verification.md](../verification.md)

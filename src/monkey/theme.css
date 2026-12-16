@@ -1,0 +1,12 @@
+/* Monkey 的主題,dashboard 與 wallet 共用 */
+:root {
+  --bg: #070708; --card: #111214; --border: #212328;
+  --ink: #e9ecef; --muted: #7f858e;
+  --accent: #c9f24d; --accent-dim: #7fae35;
+  --person: #ff3b3b; --person-rgb: 255, 59, 59;
+  --hero-glow: rgba(255, 59, 59, .25);
+  --streak: #ffb648; --streak-bg: #1a1408; --streak-border: #4a3a12;
+  --pos: #34d399; --neg: #f87171;                     /* 漲跌:▲ 進步=綠、▼ 退步=紅 */
+  --hm0: #17191c; --hm1: #2f4419; --hm2: #5f8a26; --hm3: #c9f24d;
+  --font: "Segoe UI", system-ui, sans-serif;
+}

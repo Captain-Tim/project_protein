@@ -3,15 +3,24 @@
 Captain 與 Monkey 各有一個自含、零外部依賴的 HTML dashboard。資料在地維護並以 git 版控，
 `master` 經 GitHub Pages 公開部署。
 
+結構：`data/` 是資料，`src/` 是頁面原始碼，`node scripts/build.js` 驗證資料並產生 `_site/`。
+`_site/` 不進 git，本機預覽請先 build 再開 `_site/` 裡的頁面。
+
+- `src/shared/`：兩人共用的 CSS 與 JS（日期工具、畫面元件、自動更新）
+- `src/monkey/`：Monkey 的主題與指標規則，dashboard 與 wallet 共用
+- `src/captain/`：Captain 的指標規則（PR、部位週任務、課表循環、動作分類 `EXERCISE_PART`）
+- 頁面以 `<link rel="stylesheet">` 與 `<script src>` 引用這些檔案，build 內嵌成單一 HTML
+- 改兩頁都有的元件時改 `src/shared/`，不要在頁面裡另寫一份
+
 技術限制：純 HTML、CSS、vanilla JS 與手寫 SVG，建置腳本使用 Node 18+。不要引入框架、
 圖表函式庫或 Python。
 
 ## 全域規則
 
 - `data/<人名>/` 是訓練資料的唯一真相。資料夾表示擁有者，JSON 不存人名，也不存能由來源欄位推導的值
-- 所有人物共用 [scripts/build_dashboard.js](scripts/build_dashboard.js)。驗證失敗時修正來源資料，不要繞過檢查。必要欄位不明時先詢問使用者
-- HTML 中 `/*…_START*/` 至 `/*…_END*/` 的內容只能由 build 腳本產生，不要手動修改
-- 新增公開頁面時，同時更新 [scripts/make_site.js](scripts/make_site.js) 的 `SITE` 與 [.github/workflows/pages.yml](.github/workflows/pages.yml) 的 `paths`
+- 所有人物共用 [scripts/build.js](scripts/build.js)。驗證失敗時修正來源資料，不要繞過檢查。必要欄位不明時先詢問使用者
+- `src/` 頁面中 `/*…_START*/` 至 `/*…_END*/` 的標記區塊保持空白，內容只由 build 寫進 `_site/`
+- 新增公開頁面時，加進 [scripts/build.js](scripts/build.js) 的 `PAGES`
 - spec 是現況的唯一說明，不是開發日誌。功能改變時同步更新對應 spec，不在檔名或內容保留建立歷程
 
 ## Git 與部署
