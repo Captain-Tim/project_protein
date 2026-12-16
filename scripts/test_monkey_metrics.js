@@ -1,4 +1,4 @@
-// 執行 dashboard-monkey.html 的 metrics 區塊並驗證所有指標。
+// 執行 src/dashboard-monkey.html 的 metrics 區塊並驗證所有指標。
 //
 //   node scripts/test_monkey_metrics.js
 const fs = require("fs");
@@ -6,7 +6,7 @@ const path = require("path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const HTML = fs.readFileSync(path.join(__dirname, "..", "dashboard-monkey.html"), "utf8");
+const HTML = fs.readFileSync(path.join(__dirname, "..", "src", "dashboard-monkey.html"), "utf8");
 const m = HTML.match(/<script id="metrics">([\s\S]*?)<\/script>/);
 if (!m) throw new Error('找不到 <script id="metrics"> 區塊');
 const win = {};

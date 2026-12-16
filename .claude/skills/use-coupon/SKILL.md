@@ -41,5 +41,5 @@ description: 把「用掉一張炸雞券」記錄下來：列出可用的券、�
 ## 確認後
 
 1. 在 `data/Monkey/rewards/redemptions.json` 最後 append 一筆，不動既有內容
-2. 執行 `node scripts/build_dashboard.js Monkey`。build 失敗代表資料有問題，修資料，不要繞過檢查
+2. 執行 `node scripts/build.js`。build 失敗代表資料有問題，修資料，不要繞過檢查。只 commit JSON
 3. Git 流程遵守專案根目錄 `CLAUDE.md`

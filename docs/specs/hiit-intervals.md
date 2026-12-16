@@ -15,7 +15,7 @@ HIIT 的主要強度指標是間歇設定，不是包含暖身、休息與收操
 | `rounds` | 循環數，正整數 |
 | `calories_kcal` | 本次總卡路里 |
 
-`build_dashboard.js` 對上述欄位執行驗證，缺少或格式不合法時中止 build。輸入與來源優先序由 [.claude/skills/log-workout/SKILL.md](../../.claude/skills/log-workout/SKILL.md) 定義。
+`scripts/build.js` 對上述欄位執行驗證，缺少或格式不合法時中止 build。輸入與來源優先序由 [.claude/skills/log-workout/SKILL.md](../../.claude/skills/log-workout/SKILL.md) 定義。
 
 - `rounds` 入庫供日後檢視，但不作為 PR
 - 不儲存 `work_min × rounds` 等可推導數值

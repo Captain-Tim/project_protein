@@ -2,7 +2,7 @@
 
 `dashboard-monkey.html` 以有氧訓練的日期為統計單位，呈現本週任務、個人紀錄、最近訓練、八週距離與活動熱力圖。介面文字使用英文，使用者輸入的 note 保留原文。
 
-頁面是單一自含 HTML，不依賴外部框架或圖表函式庫。資料由 `scripts/build_dashboard.js` 注入 `WORKOUT_DATA`，核心計算集中在 `<script id="metrics">`，並由 `scripts/test_monkey_metrics.js` 測試。
+頁面是單一自含 HTML，不依賴外部框架或圖表函式庫。資料由 `scripts/build.js` 注入 `WORKOUT_DATA`，核心計算集中在 `<script id="metrics">`，並由 `scripts/test_monkey_metrics.js` 測試。
 
 ## Day-run
 

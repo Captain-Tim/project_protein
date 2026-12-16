@@ -77,7 +77,7 @@ Monkey 的 weekly quest 達標後取得炸雞券。dashboard 只顯示本週進�
 
 ## Build 與頁面
 
-- `scripts/build_dashboard.js` 讀取兩份 ledger，呼叫 metrics 驗證，再注入 `REWARDS_DATA`
+- `scripts/build.js` 讀取兩份 ledger，呼叫 metrics 驗證，再注入 `REWARDS_DATA`
 - redemptions ledger 存在但頁面缺少 `REWARDS_DATA` 標記時，build 必須失敗
 - wallet 的 theme、metrics、workout data 與 rewards data 都由 build 從 dashboard 或來源資料同步，不另維護一份規則
 - dashboard 的 quest 卡顯示下一張券的差距、當週取得狀態、可用張數與 wallet 入口

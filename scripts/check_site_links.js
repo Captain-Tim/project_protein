@@ -1,26 +1,26 @@
-// 檢查 _site/:根目錄的頁面都在 SITE 清單裡,頁面的本地連結都找得到檔案。
-// 先跑 make_site.js。
+// 檢查 _site/:src/ 的頁面都在 build.js 的 PAGES 清單裡,頁面的本地連結都找得到檔案。
+// 先跑 build.js。
 //
 //   node scripts/check_site_links.js
 const fs = require("fs");
 const path = require("path");
-const { SITE, root, outDir } = require("./make_site.js");
+const { PAGES, srcDir, outDir } = require("./build.js");
 
 const problems = [];
 
-// 根目錄的頁面都要在 SITE 清單裡。_*.html 是驗證用暫存頁,不算。
-const listed = new Set(SITE.map((e) => e.from));
-fs.readdirSync(root)
+// src/ 的頁面都要在 PAGES 清單裡。_*.html 是驗證用暫存頁,不算。
+const listed = new Set(PAGES.map((p) => p.src));
+fs.readdirSync(srcDir)
   .filter((f) => f.endsWith(".html") && !f.startsWith("_"))
   .forEach((f) => {
     if (!listed.has(f)) {
-      problems.push(f + " 沒有進 scripts/make_site.js 的 SITE 清單 -> 線上會是 404");
+      problems.push(f + " 沒有進 scripts/build.js 的 PAGES 清單 -> 線上會是 404");
     }
   });
 
 // 頁面裡的本地連結在 _site 裡都要存在
 if (!fs.existsSync(outDir)) {
-  console.error("[!] 找不到 _site/,先跑 node scripts/make_site.js");
+  console.error("[!] 找不到 _site/,先跑 node scripts/build.js");
   process.exit(1);
 }
 
@@ -64,7 +64,7 @@ htmlFiles(outDir).forEach((file) => {
 if (problems.length) {
   console.error("[!] _site 檢查沒過:");
   problems.forEach((p) => console.error("  - " + p));
-  console.error("\n修法:把缺的檔加進 scripts/make_site.js 的 SITE 清單,或修掉頁面裡的連結。");
+  console.error("\n修法:把缺的頁面加進 scripts/build.js 的 PAGES 清單,或修掉頁面裡的連結。");
   process.exit(1);
 }
 

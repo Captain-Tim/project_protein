@@ -22,10 +22,10 @@ description: 將 Strong、Apple Watch、跑步機或健身車截圖，以及使�
 
 ## 擁有者與輸出
 
-| 人 | 資料夾 | 重建頁面 |
+| 人 | 資料夾 | 頁面 |
 |---|---|---|
-| Captain | `data/Captain/` | `dashboard-captain.html` |
-| Monkey | `data/Monkey/` | `dashboard-monkey.html`、`wallet-monkey.html` |
+| Captain | `data/Captain/` | `src/dashboard-captain.html` |
+| Monkey | `data/Monkey/` | `src/dashboard-monkey.html`、`src/wallet-monkey.html` |
 
 資料夾表示擁有者，JSON 不存人名欄位。兩人的資料 schema 相同，但 Captain 的新重訓動作需要頁面分類，Monkey 新增紀錄後需要檢查炸雞券。
 
@@ -81,7 +81,7 @@ description: 將 Strong、Apple Watch、跑步機或健身車截圖，以及使�
 - 名稱疑似相同但拼法不同時，不得自行判定。先列出輸入名稱與可能對應的既有名稱，詢問使用者要沿用既有動作，還是建立新動作
 - 查不到同一人的既有同名動作時，立即停在確認階段。不得因為判定為新動作，就直接修改 dashboard、加入小卡、更新 `EXERCISE_PART`、spec 或測試
 - 使用者明確確認要建立新動作後，才詢問 `type` 與 `unit`。Captain 還要詢問頁籤分類：`Leg`、`Shoulder`、`Chest` 或 `Back`
-- 新動作的名稱、`type`、`unit` 與 Captain 頁籤分類全部確認完成後，才能將紀錄寫入。需要更新頁面分類時，僅修改 `dashboard-captain.html` 中 build 標記以外的 `EXERCISE_PART`
+- 新動作的名稱、`type`、`unit` 與 Captain 頁籤分類全部確認完成後，才能將紀錄寫入。需要更新頁面分類時，僅修改 `src/dashboard-captain.html` 的 `EXERCISE_PART`
 - 同一次同時包含重訓與有氧時，先詢問這筆紀錄要使用哪一個 `type`
 
 ## 有氧
@@ -180,7 +180,7 @@ HIIT：49.9 分鐘 · 5.64 km
 
 1. 產生 6 碼小寫十六進位亂數檔名，避免覆蓋既有檔案
 2. 寫入 JSON
-3. 執行該人的 `node scripts/build_dashboard.js <人名>`。不要手動修改 build 標記區塊
+3. 執行 `node scripts/build.js` 驗證資料。只 commit JSON，`_site/` 不進 git
 4. commit 前先確認 build 成功。commit 後依 `.github/workflows/pages.yml` 的 `validate` job 在本機重跑完整驗證
 5. build 或測試失敗時修正資料或實作，不得繞過檢查
 6. Git 分支、commit、push、PR 與 merge 一律遵守專案根目錄 `CLAUDE.md`，不要在這份 skill 維護另一套流程
