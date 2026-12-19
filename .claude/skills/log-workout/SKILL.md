@@ -11,7 +11,7 @@ description: 將 Strong、Apple Watch、跑步機或健身車截圖，以及使�
 
 ## 流程
 
-1. 確認紀錄屬於 Captain 或 Monkey。沒有提供就詢問，不要猜
+1. 確認紀錄屬於 Captain 或 Monkey。沒有明說就預設 Captain，並在確認訊息標示「人物預設 Captain」
 2. 解析日期、訓練類型、動作、組數及量測值
 3. 查詢該人的既有紀錄，統一動作名稱、單位與訓練類型
 4. 若出現查不到的動作名稱，先確認它是既有動作的不同寫法，還是真的要新增動作。在使用者明確確認前，不得修改任何檔案
@@ -26,6 +26,8 @@ description: 將 Strong、Apple Watch、跑步機或健身車截圖，以及使�
 |---|---|---|
 | Captain | `data/Captain/` | `src/dashboard-captain.html` |
 | Monkey | `data/Monkey/` | `src/dashboard-monkey.html`、`src/wallet-monkey.html` |
+
+Captain 就是 Tim。使用者提到 Tim 時，紀錄屬於 Captain。
 
 資料夾表示擁有者，JSON 不存人名欄位。兩人的資料 schema 相同，但 Captain 的新重訓動作需要頁面分類，Monkey 新增紀錄後需要檢查炸雞券。
 
@@ -76,6 +78,7 @@ description: 將 Strong、Apple Watch、跑步機或健身車截圖，以及使�
 ### 名稱、單位與類型
 
 - 去掉 Strong 的器材後綴，例如 `Bench Press (Barbell)` 正規化為 `Bench Press`
+- Strong 沒有 Sumo Squat 可選，所以 `Squat`（含器材後綴）預設記成 `Sumo Squat`。使用者明說是其他深蹲時才改。`Hack Squat`、`Split Squat` 等有前綴的名稱照原規則處理
 - 已有動作以**該人最近一筆同名紀錄**為準，沿用 `exercise`、`unit` 與 `type`
 - 不要只看截圖單位，也不要拿另一人的器材單位當成答案
 - 名稱疑似相同但拼法不同時，不得自行判定。先列出輸入名稱與可能對應的既有名稱，詢問使用者要沿用既有動作，還是建立新動作
@@ -174,7 +177,7 @@ HIIT：49.9 分鐘 · 5.64 km
 以上正確嗎？確認後我會寫入並更新 dashboard。
 ```
 
-由歷史紀錄帶入的 HIIT 預設值、日期使用今天，以及任何不確定或異常之處，都必須在確認訊息中明確指出。
+由歷史紀錄帶入的 HIIT 預設值、日期使用今天、人物預設 Captain、`Squat` 預設記成 `Sumo Squat`，以及任何不確定或異常之處，都必須在確認訊息中明確指出。
 
 ## 確認後
 
