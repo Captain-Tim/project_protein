@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-19",
+  "type": "Chest/Back Day",
+  "strength": [
+    {
+      "exercise": "Bench Press",
+      "unit": "lb",
+      "sets": [
+        { "weight": 40, "reps": 6 },
+        { "weight": 40, "reps": 6 },
+        { "weight": 40, "reps": 6 },
+        { "weight": 40, "reps": 6 },
+        { "weight": 40, "reps": 7 }
+      ]
+    },
+    {
+      "exercise": "Lat Pulldown",
+      "unit": "kg",
+      "sets": [
+        { "weight": 20, "reps": 8 },
+        { "weight": 21.25, "reps": 8 },
+        { "weight": 21.25, "reps": 8 },
+        { "weight": 21.25, "reps": 8 },
+        { "weight": 21.25, "reps": 10 }
+      ]
+    },
+    {
+      "exercise": "Triceps Pushdown",
+      "unit": "kg",
+      "sets": [
+        { "weight": 11.25, "reps": 8 },
+        { "weight": 11.25, "reps": 8 },
+        { "weight": 11.25, "reps": 8 },
+        { "weight": 11.25, "reps": 8 },
+        { "weight": 11.25, "reps": 10 }
+      ]
+    },
+    {
+      "exercise": "Seated Row",
+      "unit": "kg",
+      "sets": [
+        { "weight": 24, "reps": 8 },
+        { "weight": 24, "reps": 8 },
+        { "weight": 24, "reps": 8 },
+        { "weight": 24, "reps": 8 },
+        { "weight": 24, "reps": 10 }
+      ]
+    }
+  ],
+  "cardio": [],
+  "note": null
+}
