@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-29",
+  "type": "Cardio",
+  "strength": [],
+  "cardio": [
+    {
+      "exercise": "Zone 2",
+      "duration_min": 39.85,
+      "distance_km": 3.49,
+      "incline_level": 4,
+      "avg_hr_bpm": 144,
+      "max_hr_bpm": 161,
+      "calories_kcal": 344
+    }
+  ],
+  "note": null
+}
